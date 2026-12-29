@@ -4,7 +4,8 @@ Synoptic is an autonomous FRC scouting project. **[Start here for the V21 handof
 setup, current GPU jobs, offline scoring and next steps. The event worker uses
 **Synoptic V21**. The [benchmark](benchmark.md) compares it with earlier hybrid
 experiments. Phase 1 is an offline evaluator, not the inference worker.
-See [the roadmap](plan.md) for later phases.
+See the [model roadmap](model-roadmap.md) for V21–V30 and the
+[product roadmap](plan.md) for later phases.
 
 ## Autonomous event workspace (Phases 2–3)
 
