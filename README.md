@@ -1,6 +1,10 @@
 # Synoptic
 
-Phase 1 imports two tracking runs for one FRC match and evaluates them against the same human annotations. It works offline with Python 3.10+ and existing exports. It does not run inference. See [the roadmap](plan.md) for later phases.
+Synoptic is an autonomous FRC scouting project. **[Start here for the V21 handoff](HANDOFF.md)**:
+setup, current GPU jobs, offline scoring and next steps. The event worker uses
+Crabbots AI. The [benchmark](benchmark.md) compares it with earlier hybrid
+experiments. Phase 1 is an offline evaluator, not the inference worker.
+See [the roadmap](plan.md) for later phases.
 
 ## Autonomous event workspace (Phases 2–3)
 
