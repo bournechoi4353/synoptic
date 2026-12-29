@@ -65,6 +65,22 @@ class Benchmark(unittest.TestCase):
         self.assertNotEqual(subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode, 0)
         self.assertFalse(output.exists())
 
+    def test_occlusion_unknown_provenance_and_repeat(self):
+        case = self.case("unknown", [3128], [3128], "unknown")
+        data = json.loads(case[1].read_bytes())
+        data["runs"]["crabbots"][0]["source"] = "unknown"
+        case[1].write_text(json.dumps(data))
+        output = self.folder / "sweep.json"
+        cmd = [sys.executable, "-m", "synoptic.occlusion", *case, "--output", output]
+        subprocess.run(cmd, cwd=ROOT, check=True)
+        original = output.read_bytes()
+        runs = json.loads(original)[0]["results"]
+        self.assertEqual(runs["primary"]["all"]["correct"], 1)
+        self.assertIsNone(runs["primary"]["measured"])
+        self.assertIsNone(runs["recover_0"]["measured"])
+        self.assertEqual(subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode, 2)
+        self.assertEqual(output.read_bytes(), original)
+
     def test_real_comparison_cli_with_separate_team_annotations(self):
         video = self.folder / "source.mp4"
         video.write_bytes(b"source")

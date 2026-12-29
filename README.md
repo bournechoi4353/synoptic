@@ -227,6 +227,8 @@ Crabbots runs and Parallax exports with observation provenance. This sweep
 replays cached tracks, not the detectors. Each tracker independently selects
 one source frame per 100 ms bin before combining them; replacements require
 ≤51 ms separation. Measured-only numbers filter that same set of frames.
+If all primary provenance is unknown and no secondary measurements are
+used, the measured score is `null`, not zero.
 Estimates corrected using another camera remain estimates. No labels enter
 the policies. Windows are offline and may look ahead.
 

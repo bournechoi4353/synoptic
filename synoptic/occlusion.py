@@ -240,6 +240,9 @@ def experiment(paths):
     boundary = round(match["clock"]["auto_s"]*10)
     results = {}
     measured_scores = {}
+    if primary and all(p.source == "unknown" for rows in primary.values() for p in rows):
+        # Dropping unclassified points cannot establish a measured-only baseline.
+        measured_scores[()] = None
     for name, policy in policies():
         bins, stats = fuse(primary, secondary, boundary, policy)
         measured = {t: [r for r in rows if r.source == "observed"] for t, rows in bins.items()}
