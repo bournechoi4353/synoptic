@@ -115,6 +115,8 @@ def report(state):
         lines.append(f"|–|{'Crabbots' if name == 'primary' else 'Parallax'}|" +
                      "".join(summary(c[name]["all"])+"|" for c in state["baseline"]))
     for i, row in enumerate(rows, 1):
+        if i != len(rows) and i - 1 != best:
+            continue
         params = " ".join(str(row["policy"][k]) for k in GRID)
         lines.append(f"|{i}|{params}|" + "".join(summary(r["all"])+"|" for r in row["results"]))
     return "\n".join(lines) + "\n"

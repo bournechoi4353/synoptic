@@ -256,31 +256,28 @@ automatic three-view run the corner guard instead reached 6,981 correct
 and 49 wrong, cutting the longest swap from 1.1 to 0.6 s. No production
 change: these results do not meet release gates or establish generalization.
 
-### Resumable fusion experiments
+### Video architecture benchmarks
 
-See [benchmark.md](benchmark.md) for the iteration log snapshot. In a new
-experiment directory, create `overnight.json`, for example:
+See [V1–V20 results and limitations](benchmark.md). On the configured
+2026 Windows vision worker, run `python -m synoptic.video_benchmark config.json scores.json`
+from the directory containing `crab903736e`, `parallax` and `extra`, with
+weights under `Y:/crabbotsAI/frctrack_data/models` and the Parallax checkout.
+Use a new output path. Config keys:
 
-```json
-{"iterations": 100, "cases": [["comparison.json", "truth/3128.json", "truth/6773.json"]]}
-```
+- `match`: the full [manifest](matches/2026cur_qm8.json) object with six roster teams.
+- `video`: approved source video path; `crab` and `para`: corresponding
+  run directories with `result.json` and homography or camera calibrations.
+- `labels`: array of team annotation paths for offline scoring only.
 
-Run `python3 -m synoptic.overnight path/to/overnight.json`. List every label
-file explicitly; paths are relative to the config. Each case uses the same
-inputs as `synoptic.occlusion --case`. Use a separate directory per search.
-The first 20 trials compare crossing rejection, support from nearby direct
-measurements, age caps, streaks, gap bridging and smoothing. Later trials
-vary the best five policies. The optional `"campaign": "fallback"` runs
-up to 24 follow-ups to adaptive #53: when no eligible corner donors exist,
-require repeated main-view evidence within 1 m instead of dropping crowded
-estimates without a replacement.
+Paths are relative to the working directory. Output includes input hashes,
+sample frames and scores at 1 m, 0.5 m and measured-only 1 m.
 
-After each trial, `overnight.state.json` stores hashes, policies, all-point
-and measured-only scores and change counts; `benchmark.md` shows the live
-ranking. Create `STOP` beside the config to stop between trials. Remove it
-and rerun to resume or increase `iterations`. Code, evidence or campaign
-changes require a fresh directory. Never treat an adaptive search on the
-development labels as a blind test or an automatic promotion.
+For cached fusion searches, run `python3 -m synoptic.overnight experiment/overnight.json`
+with `{"iterations":100,"cases":[["comparison.json","truth/3128.json"]]}`.
+List all labels relative to the config. Use a fresh directory per search.
+`overnight.state.json` retains every trial; the local report shows baselines,
+leader and latest only. Create `STOP` beside the config to pause between
+trials; remove it and rerun to resume.
 
 ## Contract v1
 

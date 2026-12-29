@@ -74,6 +74,8 @@ class Benchmark(unittest.TestCase):
         journal.unlink()
         subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
         self.assertIn("|24|", journal.read_text(encoding="utf-8"))
+        self.assertLessEqual(sum(line.startswith("|") for line in
+                                 journal.read_text(encoding="utf-8").splitlines()), 6)
         case[2].write_text("{}")
         self.assertEqual(subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode, 2)
         self.assertEqual(checkpoint.read_bytes(), original)
