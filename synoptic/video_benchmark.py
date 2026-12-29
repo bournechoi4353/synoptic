@@ -81,7 +81,56 @@ def benchmark(match, samples, labels):
     return results
 
 
-def run(config, output):
+def phase_frames(match, rate):
+    clock, fps = match["clock"], match["video"]["fps"]
+    require(rate in (10, 20, 30, 60) and rate <= round(fps), "unsupported phase rate")
+    for start, duration, end in (("start_frame", "auto_s", clock["auto_end_frame"]),
+                                 ("teleop_frame", "teleop_s", match["video"]["frame_count"])):
+        yield [f for j in range(round(clock[duration] * rate))
+               if (f := clock[start] + round(j * fps / rate)) < end]
+
+def compare_v1(match, samples, labels, windows, rate):
+    from .v1_trials import trials
+    require(set(samples) == {f for w in windows for f in w}, "missing or unexpected source frames")
+    grid = [f for w in windows for f in w[::rate//10]]
+    refs = reference(match, labels, grid)
+    predictions = {}
+    for window in windows:
+        for version, paths in trials({f: samples[f] for f in window},
+                                     match["video"]["fps"], match["alliances"]):
+            bins = predictions.setdefault(version, {})
+            for f, rows in paths.items():
+                if f not in refs:
+                    continue
+                counts = Counter(d["team"] for d in rows)
+                bins[f] = [SimpleNamespace(x_m=d["x"], y_m=d["y"],
+                           team=d["team"] if counts[d["team"]] == 1 else None,
+                           source=d.get("source", "observed")) for d in rows]
+    results = {}
+    for version, bins in predictions.items():
+        observed = {f: [p for p in rows if p.source == "observed"] for f, rows in bins.items()}
+        results[version] = dict(all=score(refs, bins, 1), close=score(refs, bins, .5),
+                                observed=score(refs, observed, 1))
+    return results
+
+def score_crabbots(match, tracks, labels, indices):
+    """Score a native Crabbots run without re-solving or interpolating tracks."""
+    from .adapters import crabbots
+    refs = reference(match, labels, indices)
+    frames_by_id = {}
+    for point in crabbots(match, tracks):
+        if point is not None:
+            frames_by_id.setdefault(point.frame, []).append(point)
+    require(frames_by_id, "no usable Crabbots tracks")
+    # The native 30 Hz output can fall between 10 Hz reference ticks at 60 fps.
+    # Select a whole frame, never a different timestamp for each robot.
+    bins = {f: next((frames_by_id[i] for i in (f, f-1, f+1) if i in frames_by_id), [])
+            for f in refs}
+    measured = {f: [p for p in rows if p.source == "observed"] for f, rows in bins.items()}
+    return dict(all=score(refs, bins, 1), close=score(refs, bins, .5),
+                observed=score(refs, measured, 1))
+
+def run(config, output, *, v1=None, rate=10, crabbots_only=False):
     from .__main__ import fingerprint
     cfg = json.loads(config.read_bytes())
     match = cfg["match"]
@@ -90,30 +139,49 @@ def run(config, output):
     video = Path(cfg["video"])
     digest = sha256(video)
     require(fingerprint(video) in {v["fingerprint"] for v in [match["video"], *match.get("aligned_encodes", [])]}, "wrong input video")
-    crab, para = Path(cfg["crab"]), Path(cfg["para"])
-    for folder in (crab, para):
+    crab = Path(cfg["crab"])
+    for folder in ([crab] if crabbots_only else [crab, Path(cfg["para"])]):
         result = json.loads((folder / "result.json").read_bytes())
         require(result["sha256"] == digest and result["match_key"] == match["match_key"],
                 "calibration source mismatch")
-    indices = [f for window in clips(match) for f in window]
-    reader = Reader(match["alliances"])
-    samples = {}
-    for f, image, rows in frames(video, crab, para, indices):
-        reader.enrich(image, rows)
-        samples[f] = rows
+    require(v1 in (None, "clips", "full"), "invalid V1 mode")
+    require(v1 == "full" or rate == 10, "rate requires full V1 mode")
+    require(not (crabbots_only and v1), "choose one benchmark")
+    windows = list(phase_frames(match, rate) if v1 == "full" or crabbots_only else clips(match))
+    indices = [f for window in windows for f in window]
     labels = list(map(Path, cfg["labels"]))
-    results = benchmark(match, samples, labels)
+    if crabbots_only:
+        tracks = crab / "tracks.csv"
+        # Older exports omit these fields. Do not label a known fast run as standard.
+        require(result.get("detector_tta") is not False, "V21 requires standard Crabbots mode")
+        metadata = dict(rate=rate, tracks_sha256=sha256(tracks), crabbots_revision=result["revision"],
+                        process_fps=result.get("process_fps"), detector_tta=result.get("detector_tta"),
+                        result_sha256=sha256(crab / "result.json"))
+        results = {"V21": score_crabbots(match, tracks, labels, indices)}
+    else:
+        reader = Reader(match["alliances"])
+        samples = {}
+        for f, image, rows in frames(video, crab, Path(cfg["para"]), indices):
+            reader.enrich(image, rows)
+            samples[f] = rows
+        results = (compare_v1(match, samples, labels, windows, rate) if v1
+                   else benchmark(match, samples, labels))
+        metadata = dict(v1=v1, rate=rate) if v1 else {}
     with output.open("x", encoding="utf-8") as stream:
         json.dump(dict(match=match, video_sha256=digest, labels=list(map(sha256, labels)),
-                       frames=indices, results=results), stream, allow_nan=False)
+                       frames=indices, results=results, **metadata), stream, allow_nan=False)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("config", type=Path)
     parser.add_argument("output", type=Path)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--v1", choices=("clips", "full"))
+    mode.add_argument("--crabbots", action="store_true", help="score native full-match Crabbots tracks")
+    parser.add_argument("--rate", type=int, default=10)
     args = parser.parse_args()
     try:
-        run(args.config, args.output)
+        run(args.config, args.output, v1=args.v1, rate=args.rate, crabbots_only=args.crabbots)
     except (ValueError, KeyError, OSError) as exc:
         parser.error(str(exc))

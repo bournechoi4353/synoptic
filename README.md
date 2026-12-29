@@ -258,7 +258,14 @@ change: these results do not meet release gates or establish generalization.
 
 ### Video architecture benchmarks
 
-See [V1–V20 results and limitations](benchmark.md). On the configured
+**V21 is Crabbots only**, using the existing event worker's standard mode.
+For a fresh run, use `python -m synoptic.crabbots ROOT DATA REQUEST OUT`
+on the configured worker. Then run
+`python -m synoptic.video_benchmark config.json scores.json --crabbots`
+with `crab` pointing to `OUT` (`result.json` and `tracks.csv`). Omit `para`.
+This scores the full match at 10 Hz without rerunning inference or using Parallax.
+
+See [benchmark results and limitations](benchmark.md). For hybrid experiments on the configured
 2026 Windows vision worker, run `python -m synoptic.video_benchmark config.json scores.json`
 from the directory containing `crab903736e`, `parallax` and `extra`, with
 weights under `Y:/crabbotsAI/frctrack_data/models` and the Parallax checkout.
@@ -271,6 +278,11 @@ Use a new output path. Config keys:
 
 Paths are relative to the working directory. Output includes input hashes,
 sample frames and scores at 1 m, 0.5 m and measured-only 1 m.
+
+Append `--v1 clips` to compare V1 refinements on the original windows or
+`--v1 full --rate 10` to solve autonomous and teleop separately across the
+whole match. Rates 20, 30 and 60 increase inference density while keeping
+the same 10 Hz evaluation grid. Each invocation runs fresh inference.
 
 For cached fusion searches, run `python3 -m synoptic.overnight experiment/overnight.json`
 with `{"iterations":100,"cases":[["comparison.json","truth/3128.json"]]}`.
