@@ -215,6 +215,45 @@ Parallax launch boxes alone do not provide those tracks. Keep external runs
 for re-import after restoring a database backup. Rankings and predictions
 stay unavailable pending independent validation.
 
+### Occlusion experiments
+
+```sh
+python3 -m synoptic.occlusion --case local/cur/comparison.json local/cur/truth/*.json \
+  --output local/cur/occlusions.json
+```
+
+Repeat `--case` for additional input pairs. Use normalized Parquet-derived
+Crabbots runs and Parallax exports with observation provenance. This sweep
+replays cached tracks, not the detectors. Each tracker independently selects
+one source frame per 100 ms bin before combining them; replacements require
+≤51 ms separation. Measured-only numbers filter that same set of frames.
+Estimates corrected using another camera remain estimates. No labels enter
+the policies. Windows are offline and may look ahead.
+
+Three rounds tested age limits and replacement, weighted corrections and
+temporal smoothing, then crowd rejection and camera selection. **46 policies
+including baseline × five run pairs, one development match** (Curie QM8,
+7,483 visible samples, five labeled teams). `smooth_12` uses half-weight
+corrections within 1.5 m, tapered over ±1.2 s of uninterrupted estimates.
+`guard_corner_1` uses corner evidence within 1 m and ±0.6 s, dropping
+unsupported estimates within 0.6 m of another robot. Both also admit isolated
+secondary observations of missing teams.
+
+| Primary + secondary | Primary ≤1 m | Smooth ≤1 m | Smooth ≤0.5 m | Smooth wrong | Corner guard ≤1 m | Corner guard wrong |
+|---|---:|---:|---:|---:|---:|---:|
+| Standard + automatic three-view | 92.32% | 93.47% | 71.92% | 0.83% | 93.29% | 0.65% |
+| Standard + earlier three-view | 92.32% | 93.85% | 72.98% | 0.72% | 92.57% | 0.65% |
+| Fast + automatic three-view | 90.66% | 91.01% | 70.45% | 0.87% | 90.39% | 0.80% |
+| Fast + earlier three-view | 90.66% | 92.02% | 71.20% | 0.84% | 90.63% | 0.72% |
+| Fast + main only | 90.66% | 90.75% | 70.48% | 1.04% | 90.22% | 0.84% |
+
+Main-only has no corner donors, so the guard there only removes crowded
+estimates. Standard with a hard one-second cutoff alone fell from 6,908
+correct samples to 6,551, reducing wrong samples from 69 to 38. On the
+automatic three-view run the corner guard instead reached 6,981 correct
+and 49 wrong, cutting the longest swap from 1.1 to 0.6 s. No production
+change: these results do not meet release gates or establish generalization.
+
 ## Contract v1
 
 - **Match:** [manifest](matches/2026cur_qm8.json) with season, event and match IDs, three stations per alliance (`null` for vacant), field dimensions, source video and clock. Local IDs are allowed. Each run keeps its own track IDs; a team number is not a permanent track ID.

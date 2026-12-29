@@ -49,6 +49,22 @@ class Benchmark(unittest.TestCase):
             return
         return json.loads(proc.stdout)
 
+    def test_occlusion_sweep_cli_and_rejection(self):
+        case = self.case("2026cur_qm8", [3128, "gap", 3128], [3128]*3)
+        output = self.folder / "sweep.json"
+        cmd = [sys.executable, "-m", "synoptic.occlusion", *case, "--output", output]
+        subprocess.run(cmd, cwd=ROOT, check=True)
+        report, = json.loads(output.read_bytes())
+        runs = report["results"]
+        self.assertEqual(runs["primary"]["all"]["correct"], 2)
+        self.assertEqual(runs["recover_0"]["measured"]["correct"], 3)
+        self.assertEqual(runs["guard_corner_1"]["all"]["correct"], 2)
+        self.assertEqual(runs["smooth_12"]["changes"]["recovered"], 1)
+        case[1].write_text("{}")
+        output.unlink()
+        self.assertNotEqual(subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode, 0)
+        self.assertFalse(output.exists())
+
     def test_real_comparison_cli_with_separate_team_annotations(self):
         video = self.folder / "source.mp4"
         video.write_bytes(b"source")
