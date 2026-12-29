@@ -48,6 +48,8 @@ without a GPU, obtain `result.json` and `tracks.csv` from the **same standard
 run** under `local/qm8-run/`. For fresh inference leave that directory absent.
 Save the following as `local/prepare.py` and run `python3 local/prepare.py`
 from the repository root. It generates two local files, not a new manifest.
+Reuse them for repeat scoring. If you change inputs, archive both files
+and the old run first; the script refuses to overwrite existing files.
 
 ```python
 import hashlib
@@ -57,8 +59,15 @@ from pathlib import Path
 base = Path("local")
 video = (base / "qm8.mp4").resolve()
 match = json.loads(Path("matches/2026cur_qm8.json").read_bytes())
+if any((base / name).exists() for name in ("request.json", "config.json")):
+    raise SystemExit("Existing request or config; reuse or archive both first")
 digest = hashlib.sha256()
 with video.open("rb") as stream:
+    prefix = hashlib.sha1(stream.read(4 * 1024 * 1024)).hexdigest()[:16]
+    fingerprint = f"{video.stat().st_size}:{prefix}"
+    if fingerprint not in {v["fingerprint"] for v in [match["video"], *match["aligned_encodes"]]}:
+        raise SystemExit("Not an approved QM8 video; check the source before inference")
+    stream.seek(0)
     for block in iter(lambda: stream.read(1024 * 1024), b""):
         digest.update(block)
 labels = [str(base / "truth" / f"{n}.json") for n in (2637, 2724, 3128, 6497, 6773)]
