@@ -54,7 +54,9 @@ Center-line crossings require continuous observations across a 1.5 m band.
 When both boundaries share a recording, FFmpeg and ffprobe can produce a silent
 clip of the first crossing per team and phase, including up to two seconds
 before and after the passage. Cached clips work offline in the original
-workspace. Clips are not included in database backups.
+workspace. Offline rebuilds verify clip checksums without opening recordings.
+Run `--scan` with the original recording available to regenerate missing,
+damaged or unverified clips. Clips are not included in database backups.
 
 ```sh
 python -m synoptic.backup local/cur-event local/cur-backup

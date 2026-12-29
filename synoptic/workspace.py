@@ -179,7 +179,7 @@ def run(args):
         worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         insights = strategy.build(root, state)
-        evidence.clips(root, state, insights)
+        evidence.clips(root, state, insights, allow_encode=scanning)
         for name, content in [("strategy.json", json.dumps(insights, indent=2, allow_nan=False)),
                               ("strategy.html", strategy.page(insights)),
                               ("event.json", json.dumps(state, indent=2)),

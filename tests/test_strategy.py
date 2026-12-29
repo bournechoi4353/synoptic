@@ -6,7 +6,7 @@ import shutil
 import subprocess
 from unittest.mock import patch
 
-from synoptic import evidence, strategy
+from synoptic import evidence, strategy, workspace
 
 
 class StrategyTest(unittest.TestCase):
@@ -30,6 +30,43 @@ class StrategyTest(unittest.TestCase):
         points[1] = p
         self.assertEqual(strategy.movement(points, 0, 4)["measured_m"], 0)
         self.assertEqual(strategy.movement(points, 1, 2)["samples"], 1)
+
+    @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
+    def test_workspace_rejects_truncated_clip_without_opening_offline_feed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "config.yaml").write_text("test")
+            video = root / "2026cur_qm8.mp4"
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+                            "color=blue:size=32x32:rate=10:duration=10", str(video)], check=True)
+
+            def normalize(request, out):
+                points = [dict(t=t/10, frame=30+t, track="1", source="observed", team=6497,
+                               alliance="red", identity_confidence=.9, x_m=x, y_m=2)
+                          for t, x in enumerate([7.2, 8, 8.8])]
+                (out / "observations.json").write_text(json.dumps(points))
+                return dict(observations=3, field_m=[16, 8], fps=10, clock=dict(auto_s=20, teleop_s=140))
+
+            def run(*flags):
+                with patch("sys.argv", ["workspace", str(root), *flags]):
+                    self.assertEqual(workspace.main(), 0)
+                brief = json.loads((root / "strategy.json").read_text())["briefings"][0]
+                return brief["measured"]["6497"]["auto"]["crossings"][0].get("clip")
+
+            with patch("synoptic.worker.normalize", normalize), patch("synoptic.worker.subprocess"):
+                link = run("--schedule", "matches/2026cur_qm8.json", "--recordings", str(root),
+                           "--worker", str(root), str(root))
+            clip = root / link
+            clip.write_bytes(clip.read_bytes()[:32])
+            with patch("synoptic.evidence.encode") as encode:
+                self.assertIsNone(run())
+                self.assertIsNone(run())
+                encode.assert_not_called()
+            self.assertEqual(run("--scan"), link)
+            self.assertGreater(clip.stat().st_size, 32)
+            video.unlink()
+            self.assertEqual(run("--scan"), link)
+            self.assertEqual(run(), link)
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs FFmpeg")
     def test_slow_crossing_clip_and_offline_cache(self):

@@ -34,9 +34,17 @@ def crossings(points, start, stop, middle):
     return events
 
 
-def clips(root, state, report):
+def cached(target):
+    try:
+        checksum = target.with_suffix(".sha256").read_text(encoding="ascii")
+        return target.stat().st_size > 0 and sha256(target) == checksum
+    except (OSError, UnicodeError):
+        return False
+
+
+def clips(root, state, report, *, allow_encode=True):
     """One example per team and phase; failed encodes never block publication."""
-    binary = shutil.which("ffmpeg")
+    binary = shutil.which("ffmpeg") if allow_encode else None
     available = {v["sha256"]: v["path"] for v in state["inputs"] if v["status"] == "queued"}
     matches = {m["match_key"]: m for m in state["matches"]}
     for brief in report["briefings"]:
@@ -58,14 +66,15 @@ def clips(root, state, report):
                         continue
                     target = root / "clips" / f"{view}-{start}-{frame}.mp4"
                     try:
-                        if not target.is_file() or not target.stat().st_size:
+                        if not cached(target):
                             if not binary or view not in available:
                                 continue
                             fps = match.get("published_views", match["analyses"])[view]["fps"]
                             encode(binary, Path(available[view]), view, start/fps, frame/fps, target)
-                        if target.is_file() and target.stat().st_size:
-                            first["clip"] = target.relative_to(root).as_posix()
-                            break
+                            if not cached(target):
+                                continue
+                        first["clip"] = target.relative_to(root).as_posix()
+                        break
                     except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError,
                             ArithmeticError):
                         continue
@@ -86,4 +95,7 @@ def encode(binary, video, digest, start, end, target):
             ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
              "stream=duration", "-of", "csv=p=0", str(path)], timeout=10, stderr=subprocess.PIPE)
         if float(duration) > end-seek and sha256(video) == digest:
+            checksum = Path(tmp) / "clip.sha256"
+            checksum.write_text(sha256(path), encoding="ascii")
             path.replace(target)
+            checksum.replace(target.with_suffix(".sha256"))
