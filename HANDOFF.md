@@ -1,6 +1,6 @@
-# Synoptic handoff — Crabbots AI (V21)
+# Synoptic V21 handoff
 
-Use `main`. The current decision is to run **standard Crabbots alone**, not
+Use `main`. Run **Synoptic V21** in standard mode, not
 `--fast`, Parallax or V1–V20. No model training or hybrid tuning is needed.
 [Benchmark results](benchmark.md) are from existing exports scored again.
 They are not fresh-run results or a release sign-off.

@@ -2,7 +2,7 @@
 
 Synoptic is an autonomous FRC scouting project. **[Start here for the V21 handoff](HANDOFF.md)**:
 setup, current GPU jobs, offline scoring and next steps. The event worker uses
-Crabbots AI. The [benchmark](benchmark.md) compares it with earlier hybrid
+**Synoptic V21**. The [benchmark](benchmark.md) compares it with earlier hybrid
 experiments. Phase 1 is an offline evaluator, not the inference worker.
 See [the roadmap](plan.md) for later phases.
 
@@ -101,7 +101,7 @@ To verify both sets of checkpoints, run `python -m synoptic.models DATA/models P
 with a Parallax checkout at `b61fe30a02f2fde8a9a978e82875128d78450127`.
 `--fetch-parallax` downloads missing files and resolves matching Git LFS pointers
 after checking each downloaded hash, including the field landmark model.
-The worker runs Crabbots only. This is not a paired inference benchmark.
+The worker runs Synoptic V21 only. This is not a paired inference benchmark.
 
 For an experimental local Parallax run, use a dedicated clean Parallax checkout
 and its CUDA environment (including `timm`, plus `portalocker` on Windows). From Synoptic run
@@ -262,7 +262,7 @@ change: these results do not meet release gates or establish generalization.
 
 ### Video architecture benchmarks
 
-**V21 is Crabbots only**, using the existing event worker's standard mode.
+**Synoptic V21** uses the event worker's standard mode.
 For a fresh run, use `python -m synoptic.crabbots ROOT DATA REQUEST OUT`
 on the configured worker. Then run
 `python -m synoptic.video_benchmark config.json scores.json --crabbots`

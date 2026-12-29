@@ -1,6 +1,7 @@
-# Video benchmark — V21 Crabbots AI
+# Synoptic V21 video benchmark
 
-**Current baseline: standard Crabbots `903736e`, no Parallax or hybrid solver.**
+**Current baseline: Synoptic V21**, using the standard Crabbots backend
+(`903736e`) without Parallax or a hybrid solver.
 These are rescored full-video exports, not results from the fresh reruns.
 Use `--crabbots` to score on the V1h 10 Hz grid. Match each tick to one
 native track frame (exact, then previous or next by one source frame).
@@ -12,7 +13,7 @@ Include coasting unless marked measured-only.
 |CASND QM14 (7,928)*|99.56%|63.61%|0.00%|95.60%|97.10%|
 |Hopper QM45 (8,076)*|98.07%|84.73%|0.21%|90.19%|84.31%|
 
-Curie has five annotated teams. Crabbots got 604 more samples right
+Curie has five annotated teams. V21 got 604 more samples right
 than V1h and halved wrong calls (140 → 70), but had fewer correct
 measured-only samples (5,951 vs 6,124). The inclusion of estimated
 positions matters. *CASND and Hopper remain provisional: their video
