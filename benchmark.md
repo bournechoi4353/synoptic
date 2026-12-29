@@ -1,5 +1,10 @@
 # Synoptic V21 video benchmark
 
+For the later opt-in worker, see [component decisions, per-stage results
+and open contributor tasks](benchmarks/2026-12-29/). That experiment used a
+different speed profile, checkpoint set and scoring grids. Keep its results
+separate from the V21 numbers below.
+
 **Current baseline: Synoptic V21**, using the standard Crabbots backend
 (`903736e`) without Parallax or a hybrid solver.
 These are rescored full-video exports, not results from the fresh reruns.

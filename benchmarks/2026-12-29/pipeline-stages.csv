@@ -1,0 +1,184 @@
+match,component,stage,seconds,process_peak_MiB,samples,kind
+2026cur_qm7,Crabbots,startup_models,3.667086437344551,,0,stage
+2026cur_qm7,Crabbots,calibration,5.991071389056742,2260,11,stage
+2026cur_qm7,Crabbots,clock_fit,16.691230936907232,3214,46,stage
+2026cur_qm7,Parallax clock input,clock_export,16.727075796574354,3214,46,input
+2026cur_qm7,Crabbots,tracker_setup,15.22889691684395,3220,41,stage
+2026cur_qm7,Crabbots,detection_embedding,52.38606767728925,5510,150,stage
+2026cur_qm7,Crabbots,path_planning,0.16389783937484026,,0,stage
+2026cur_qm7,Crabbots,second_pass_ocr,22.223304769955575,5512,61,stage
+2026cur_qm7,Crabbots,identity_stitching,0.7729635611176491,,0,stage
+2026cur_qm7,Crabbots,smoothing,0.39515182469040155,,0,stage
+2026cur_qm7,Crabbots,save,0.12143865693360567,,0,stage
+2026cur_qm7,Synoptic main,startup_models,1.9292950723320246,,0,stage
+2026cur_qm7,Synoptic main,calibration,3.5938346665352583,2260,5,stage
+2026cur_qm7,Synoptic main,clock_fit,16.197249469347298,3214,44,stage
+2026cur_qm7,Synoptic main,tracker_setup,14.621899581514299,3220,39,stage
+2026cur_qm7,Synoptic main,detection_embedding,51.06043344549835,5540,147,stage
+2026cur_qm7,Synoptic main,path_planning,0.1660438310354948,,0,stage
+2026cur_qm7,Synoptic main,second_pass_ocr,24.477298472076654,5544,68,stage
+2026cur_qm7,Synoptic main,identity_stitching,0.2928889449685812,,0,stage
+2026cur_qm7,Synoptic main,smoothing,0.3992595262825489,,0,stage
+2026cur_qm7,Synoptic main,save,0.08721550647169352,,0,stage
+2026cur_qm7,Synoptic main,v2,2.5850222324952483,,0,nested
+2026cur_qm7,Synoptic main,s1,1.7249314868822694,,0,nested
+2026cur_qm7,Synoptic main,v6,8.003730384632945,,0,nested
+2026cur_qm7,Synoptic main,s4,3.982990449294448,,0,nested
+2026cur_qm7,Synoptic corners,schedule,0.27090434171259403,,0,stage
+2026cur_qm7,Synoptic corners,parallax_setup,3.0210023913532495,,0,stage
+2026cur_qm7,Synoptic corners,corner_calibration,8.065873929299414,,0,stage
+2026cur_qm7,Synoptic corners,detector_setup,1.0849451422691345,,0,stage
+2026cur_qm7,Synoptic corners,corner_detection,22.920091710984707,,0,stage
+2026cur_qm7,Synoptic corners,decode_crop_projection,3.890446978621185,,0,stage
+2026cur_qm7,Synoptic corners,corner_loop,26.81053868960589,1112,75,nested
+2026cur_qm7,Synoptic corners,tag_validation,1.4865103904157877,,0,nested
+2026cur_qm7,Synoptic corners,merge,0.02433676179498434,,0,stage
+2026cur_qm7,Parallax,calibration,63.56338858604431,,0,stage
+2026cur_qm7,Parallax,clock_scan,0.43,,0,stage
+2026cur_qm7,Parallax,model_load,0.02,,0,stage
+2026cur_qm7,Parallax,frame_export,30.69,,0,stage
+2026cur_qm7,Parallax,detector_tracking,117.04,,0,stage
+2026cur_qm7,Parallax,analysis_loop,310.44,1678,918,stage
+2026cur_qm7,Parallax,whole_match,50.55,2264,149,stage
+2026cur_qm7,Parallax,setup_export_other,18.963231107145603,,0,stage
+2026cur_qm7,Parallax,detector_tracking.main,61.6,,0,nested
+2026cur_qm7,Parallax,detector_tracking.corner_left,31.1,,0,nested
+2026cur_qm7,Parallax,detector_tracking.corner_right,24.34,,0,nested
+2026cur_qm7,Parallax,loop.hud,94.29,,0,nested
+2026cur_qm7,Parallax,loop.floor_fuel,83.44,,0,nested
+2026cur_qm7,Parallax,loop.airborne_60hz,55.4,,0,nested
+2026cur_qm7,Parallax,loop.evidence_build,46.2,,0,nested
+2026cur_qm7,Parallax,loop.embed,30.23,,0,nested
+2026cur_qm7,Parallax,loop.fuse_track,15.65,,0,nested
+2026cur_qm7,Parallax,loop.decode,12.84,,0,nested
+2026cur_qm7,Parallax,loop.crop_encode,2.78,,0,nested
+2026cur_qm7,Parallax,loop.bumper_colour,1.65,,0,nested
+2026cur_qm7,Parallax,loop.replay,0.41,,0,nested
+2026cur_qm7,Parallax,loop.drift_monitor,0.31,,0,nested
+2026cur_qm7,Parallax,loop.ocr,0.27,,0,nested
+2026cur_qm7,Parallax,loop.vlm,0.11,,0,nested
+2026cur_qm7,Parallax,loop.yolo_main,0.02,,0,nested
+2026cur_qm7,Parallax,loop.person_det,0.01,,0,nested
+2026cur_qm7,Parallax,loop.ws_emit,0.0,,0,nested
+2026casnd_qm26,Crabbots,startup_models,3.645975487306714,,0,stage
+2026casnd_qm26,Crabbots,calibration,6.215922625735402,2260,13,stage
+2026casnd_qm26,Crabbots,clock_fit,19.245704385451972,3214,53,stage
+2026casnd_qm26,Parallax clock input,clock_export,17.754610545001924,3214,49,input
+2026casnd_qm26,Crabbots,tracker_setup,12.348139714449644,3220,33,stage
+2026casnd_qm26,Crabbots,detection_embedding,47.832016485743225,5510,137,stage
+2026casnd_qm26,Crabbots,path_planning,0.18130020890384912,,0,stage
+2026casnd_qm26,Crabbots,second_pass_ocr,21.73422114737332,5512,60,stage
+2026casnd_qm26,Crabbots,identity_stitching,0.9085950683802366,,0,stage
+2026casnd_qm26,Crabbots,smoothing,0.41420368291437626,,0,stage
+2026casnd_qm26,Crabbots,save,0.12452171463519335,,0,stage
+2026casnd_qm26,Synoptic main,startup_models,1.9306900408118963,,0,stage
+2026casnd_qm26,Synoptic main,calibration,3.8465651804581285,2260,6,stage
+2026casnd_qm26,Synoptic main,clock_fit,19.224161196500063,3214,53,stage
+2026casnd_qm26,Synoptic main,tracker_setup,11.833931189961731,3220,31,stage
+2026casnd_qm26,Synoptic main,detection_embedding,48.74752625450492,5540,140,stage
+2026casnd_qm26,Synoptic main,path_planning,0.18181832134723663,,0,stage
+2026casnd_qm26,Synoptic main,second_pass_ocr,23.734909479506314,5544,66,stage
+2026casnd_qm26,Synoptic main,identity_stitching,0.33602487575262785,,0,stage
+2026casnd_qm26,Synoptic main,smoothing,0.4129508128389716,,0,stage
+2026casnd_qm26,Synoptic main,save,0.0890834853053093,,0,stage
+2026casnd_qm26,Synoptic main,v2,2.513374618254602,,0,nested
+2026casnd_qm26,Synoptic main,s1,1.7696045404300094,,0,nested
+2026casnd_qm26,Synoptic main,v6,7.2076173927634954,,0,nested
+2026casnd_qm26,Synoptic main,s4,4.320233534090221,,0,nested
+2026casnd_qm26,Synoptic corners,schedule,0.27633484546095133,,0,stage
+2026casnd_qm26,Synoptic corners,parallax_setup,3.049753312021494,,0,stage
+2026casnd_qm26,Synoptic corners,corner_calibration,57.90117659885436,1154,95,stage
+2026casnd_qm26,Synoptic corners,detector_setup,0.6357841398566961,,0,stage
+2026casnd_qm26,Synoptic corners,corner_detection,23.749603858217597,,0,stage
+2026casnd_qm26,Synoptic corners,decode_crop_projection,3.6678244452923536,,0,stage
+2026casnd_qm26,Synoptic corners,corner_loop,27.41742830350995,1298,77,nested
+2026casnd_qm26,Synoptic corners,tag_validation,0.0,,0,nested
+2026casnd_qm26,Synoptic corners,merge,0.017349889501929283,,0,stage
+2026casnd_qm26,Parallax,calibration,84.2744710445404,1154,98,stage
+2026casnd_qm26,Parallax,clock_scan,0.49,,0,stage
+2026casnd_qm26,Parallax,model_load,0.02,,0,stage
+2026casnd_qm26,Parallax,frame_export,27.51,,0,stage
+2026casnd_qm26,Parallax,detector_tracking,110.63,,0,stage
+2026casnd_qm26,Parallax,analysis_loop,287.83,1754,851,stage
+2026casnd_qm26,Parallax,whole_match,42.82,2402,126,stage
+2026casnd_qm26,Parallax,setup_export_other,18.58001764193181,,0,stage
+2026casnd_qm26,Parallax,detector_tracking.main,63.32,,0,nested
+2026casnd_qm26,Parallax,detector_tracking.corner_left,26.31,,0,nested
+2026casnd_qm26,Parallax,detector_tracking.corner_right,21.01,,0,nested
+2026casnd_qm26,Parallax,loop.floor_fuel,98.32,,0,nested
+2026casnd_qm26,Parallax,loop.hud,90.96,,0,nested
+2026casnd_qm26,Parallax,loop.evidence_build,40.95,,0,nested
+2026casnd_qm26,Parallax,loop.airborne_60hz,29.02,,0,nested
+2026casnd_qm26,Parallax,loop.embed,26.38,,0,nested
+2026casnd_qm26,Parallax,loop.fuse_track,13.34,,0,nested
+2026casnd_qm26,Parallax,loop.decode,13.09,,0,nested
+2026casnd_qm26,Parallax,loop.crop_encode,2.19,,0,nested
+2026casnd_qm26,Parallax,loop.bumper_colour,2.01,,0,nested
+2026casnd_qm26,Parallax,loop.replay,0.4,,0,nested
+2026casnd_qm26,Parallax,loop.drift_monitor,0.38,,0,nested
+2026casnd_qm26,Parallax,loop.vlm,0.11,,0,nested
+2026casnd_qm26,Parallax,loop.ocr,0.09,,0,nested
+2026casnd_qm26,Parallax,loop.yolo_main,0.02,,0,nested
+2026casnd_qm26,Parallax,loop.person_det,0.01,,0,nested
+2026casnd_qm26,Parallax,loop.ws_emit,0.0,,0,nested
+2026hop_qm30,Crabbots,startup_models,3.7069002836942673,,0,stage
+2026hop_qm30,Crabbots,calibration,5.394643525592983,2260,12,stage
+2026hop_qm30,Crabbots,clock_fit,17.718061888590455,3214,49,stage
+2026hop_qm30,Parallax clock input,clock_export,19.98570584412664,3214,55,input
+2026hop_qm30,Crabbots,tracker_setup,14.450690624304116,3220,39,stage
+2026hop_qm30,Crabbots,detection_embedding,48.903168183751404,5510,141,stage
+2026hop_qm30,Crabbots,path_planning,0.1573201147839427,,0,stage
+2026hop_qm30,Crabbots,second_pass_ocr,21.724525745026767,5512,60,stage
+2026hop_qm30,Crabbots,identity_stitching,0.9614637037739158,,0,stage
+2026hop_qm30,Crabbots,smoothing,0.4011285025626421,,0,stage
+2026hop_qm30,Crabbots,save,0.11576955299824476,,0,stage
+2026hop_qm30,Synoptic main,startup_models,1.9510735208168626,,0,stage
+2026hop_qm30,Synoptic main,calibration,3.7106669889762998,2260,5,stage
+2026hop_qm30,Synoptic main,clock_fit,17.167665128596127,3214,46,stage
+2026hop_qm30,Synoptic main,tracker_setup,13.682821956463158,3220,37,stage
+2026hop_qm30,Synoptic main,detection_embedding,49.811988164670765,5540,142,stage
+2026hop_qm30,Synoptic main,path_planning,0.15564846340566874,,0,stage
+2026hop_qm30,Synoptic main,second_pass_ocr,23.223662641830742,5544,64,stage
+2026hop_qm30,Synoptic main,identity_stitching,0.33890548069030046,,0,stage
+2026hop_qm30,Synoptic main,smoothing,0.3957345075905323,,0,stage
+2026hop_qm30,Synoptic main,save,0.08703239820897579,,0,stage
+2026hop_qm30,Synoptic main,v2,2.5252392468973994,,0,nested
+2026hop_qm30,Synoptic main,s1,1.6816283641383052,,0,nested
+2026hop_qm30,Synoptic main,v6,7.322119491174817,,0,nested
+2026hop_qm30,Synoptic main,s4,3.8021296225488186,,0,nested
+2026hop_qm30,Synoptic corners,schedule,0.27979373931884766,,0,stage
+2026hop_qm30,Synoptic corners,parallax_setup,3.0684552183374763,,0,stage
+2026hop_qm30,Synoptic corners,corner_calibration,44.01957666128874,,0,stage
+2026hop_qm30,Synoptic corners,detector_setup,0.8328581359237432,,0,stage
+2026hop_qm30,Synoptic corners,corner_detection,37.73299580719322,,0,stage
+2026hop_qm30,Synoptic corners,decode_crop_projection,4.268036070279777,,0,stage
+2026hop_qm30,Synoptic corners,corner_loop,42.001031877473,1112,120,nested
+2026hop_qm30,Synoptic corners,tag_validation,1.5317120952531695,,0,nested
+2026hop_qm30,Synoptic corners,merge,0.03633218538016081,,0,stage
+2026hop_qm30,Parallax,calibration,64.3569598197937,,0,stage
+2026hop_qm30,Parallax,clock_scan,0.44,,0,stage
+2026hop_qm30,Parallax,model_load,0.02,,0,stage
+2026hop_qm30,Parallax,frame_export,31.0,,0,stage
+2026hop_qm30,Parallax,detector_tracking,115.97,,0,stage
+2026hop_qm30,Parallax,analysis_loop,362.26,1676,1071,stage
+2026hop_qm30,Parallax,whole_match,43.61,2264,129,stage
+2026hop_qm30,Parallax,setup_export_other,18.410372339934057,,0,stage
+2026hop_qm30,Parallax,detector_tracking.main,60.6,,0,nested
+2026hop_qm30,Parallax,detector_tracking.corner_left,31.56,,0,nested
+2026hop_qm30,Parallax,detector_tracking.corner_right,23.8,,0,nested
+2026hop_qm30,Parallax,loop.floor_fuel,110.2,,0,nested
+2026hop_qm30,Parallax,loop.hud,92.95,,0,nested
+2026hop_qm30,Parallax,loop.airborne_60hz,79.97,,0,nested
+2026hop_qm30,Parallax,loop.evidence_build,45.41,,0,nested
+2026hop_qm30,Parallax,loop.embed,29.58,,0,nested
+2026hop_qm30,Parallax,loop.fuse_track,18.29,,0,nested
+2026hop_qm30,Parallax,loop.decode,12.8,,0,nested
+2026hop_qm30,Parallax,loop.crop_encode,2.29,,0,nested
+2026hop_qm30,Parallax,loop.bumper_colour,1.38,,0,nested
+2026hop_qm30,Parallax,loop.replay,0.38,,0,nested
+2026hop_qm30,Parallax,loop.drift_monitor,0.3,,0,nested
+2026hop_qm30,Parallax,loop.ocr,0.3,,0,nested
+2026hop_qm30,Parallax,loop.vlm,0.11,,0,nested
+2026hop_qm30,Parallax,loop.yolo_main,0.02,,0,nested
+2026hop_qm30,Parallax,loop.person_det,0.01,,0,nested
+2026hop_qm30,Parallax,loop.ws_emit,0.0,,0,nested

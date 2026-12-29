@@ -1,7 +1,9 @@
 # Synoptic V21 handoff
 
-Use `main`. Run **Synoptic V21** in standard mode, not
-`--fast`, Parallax or V1–V20. No model training or hybrid tuning is needed.
+Use `main`. For the **V21 baseline** follow this document in standard mode.
+For combined-worker development, start with the
+[Crabbots and Parallax findings and next steps](benchmarks/2026-12-29/).
+Those trials use a separate fast profile and leave the default unchanged.
 [Benchmark results](benchmark.md) are from existing exports scored again.
 They are not fresh-run results or a release sign-off.
 

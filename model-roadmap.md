@@ -1,7 +1,9 @@
 # Synoptic model roadmap
 
-**Keep V21 as the baseline. Reproduce Parallax’s whole-match results before
-building another hybrid.** If a standalone pipeline meets the release targets,
+**Keep V21 as the baseline.** The [December 29 component trials](benchmarks/2026-12-29/)
+tested parts of V24–V29 in an opt-in worker. They used a fast profile and local
+Parallax inference. Reproducing V22–V23 and validating a release on unseen
+events remain open. If a standalone pipeline meets the release targets,
 prefer it over a more expensive combination.
 
 ## 1. Establish comparable baselines

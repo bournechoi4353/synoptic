@@ -1,0 +1,48 @@
+{
+  "crabbots": "903736e358d844af94cfd503fc7ede677021e43b",
+  "models": {
+    "detector/vH2/best.pt": "64adab877b8d30b321a78dff91ac9ef99ab786211053437f73e8d4cd6ffb51aa",
+    "detector/vA0/best.pt": "c4601eb4bcb0fb5b8cb90039390bc9ad967996daec7d95495fda8b1a064e4933",
+    "keypoints/v3b/best.pt": "151cf1cfcd86cbe471d6923b62a5ee5cd97902bc86e58f6806505741464cb6e3",
+    "appearance/v2/best.pt": "8dd7c76dd2df037bd5087bd40dd41560ec2309ec64ca9dfe543cf39512221cc5",
+    "ocr/v6/model.safetensors": "c80cf034fd724601a5738db8cb892db6c5af9b47466a9373e933c5a97fb70583",
+    "person/best.pt": "d57f131d8cec1f7af42de04cf6e2807ee46a1cbff5d56cc07a52c4478bb24e05"
+  },
+  "cascade": {
+    "revision": "b61fe30a02f2fde8a9a978e82875128d78450127",
+    "models": {
+      "data/teacher/models/s1_digits.pt": "4e31dce0ac203a8fa682b55fe120a65d6df595a7e796cd738b8927d493cd5fc0",
+      "data/teacher/models/s4_embedder.pt": "c84cb574ab087c8d90647e342ef9753a5bb1a17b35f0c77a1039ec315ceed0fc"
+    },
+    "min_sequence": 0.5,
+    "min_posterior": 0.98,
+    "fallback": "v6",
+    "appearance": "S4",
+    "planning": "v2"
+  },
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "torch": "2.14.1+cu130",
+  "fast": true,
+  "parallax": "b61fe30a02f2fde8a9a978e82875128d78450127",
+  "parallax_models": {
+    "data/teacher/models/field_keypoints_2026.pt": "1d50923c8f2352f280e8655d637caa706ff65efa44bb65493995431374b8b8f0",
+    "runs/train/det_v5_yolo26l_1280/weights/best.pt": "be5f2624a0b4ab5c28df8b74dbd1d4fe0b01e6c0c18ed12fc2af069166a69c2d",
+    "runs/train/det_v5_rtdetrl_1024/weights/best.pt": "c8813cef6e1123b37b21952ef69ff7cd2ccffe1e9ff2383953c16cbfa3489137",
+    "runs/train/frc_bumpers_2026cur_v3/weights/best.pt": "b5b5d03c3006800322bc25e77ee3c48c4cf7837f448198353f0b5a3c53ca70c5",
+    "data/teacher/models/s1_digits.pt": "4e31dce0ac203a8fa682b55fe120a65d6df595a7e796cd738b8927d493cd5fc0",
+    "data/teacher/models/s4_embedder.pt": "c84cb574ab087c8d90647e342ef9753a5bb1a17b35f0c77a1039ec315ceed0fc"
+  },
+  "changed_public_pins": [
+    "detector/vH2/best.pt",
+    "detector/vA0/best.pt",
+    "keypoints/v3b/best.pt"
+  ],
+  "recordings_sha256": {
+    "2026casnd_qm14": "2713a2b3b8675ff0463f570f006e0f5eaaf54d7b257d76f943f3a31d498b8679",
+    "2026cur_qm8": "586c206ae2eb5ae397ecec9b2769708f3b425bcd2fe9cd41f872790e892df592",
+    "2026hop_qm45": "4f09e423c232f57cb1da64f0cca54950239ae1e6ec7e561144a9a1720e89409b",
+    "2026casnd_qm26": "68fbb41e8860bd8c8d1f3f764fa59537184cf1be7371bac37f0e80d0680d87b8",
+    "2026cur_qm7": "e3714310e9e693b1b777b825edfc1ddca710197576f0330d8914822000da83e4",
+    "2026hop_qm30": "3cc843acc3f217fcfd0c769a0972bc102a59eb90bed9f82d236656eb55658b19"
+  }
+}

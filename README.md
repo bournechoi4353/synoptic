@@ -1,10 +1,27 @@
 # Synoptic
 
-Synoptic is an autonomous FRC scouting project. **[Start here for the V21 handoff](HANDOFF.md)**:
-setup, current GPU jobs, offline scoring and next steps. The event worker uses
-**Synoptic V21**. The [benchmark](benchmark.md) compares it with earlier hybrid
-experiments. Phase 1 is an offline evaluator, not the inference worker.
-See the [model roadmap](model-roadmap.md) for V21–V30 and the
+Synoptic is an autonomous FRC scouting project. **V21 remains the default event
+worker and comparison baseline.** See the [V21 handoff](HANDOFF.md) for setup
+and the [earlier benchmarks](benchmark.md) for its evaluation.
+
+## What to use from Crabbots and Parallax
+
+The [December 29 experiments and contributor tasks](benchmarks/2026-12-29/)
+recommend the following **opt-in** configuration for the next real matches.
+
+| Stage | Use in Synoptic | Reason |
+|---|---|---|
+| Main view and match clock | Crabbots detection, calibration, bumper crops and tracking | Keep one source-frame grid and fit autonomous and teleop separately. |
+| Path planning | Crabbots v2 | Recovered 1,807 more correct positions than planning with S4 on 35 Scout simulations. |
+| Bumper numbers | Parallax S1 first, Crabbots v6 for uncertain crops | Kept 142 more correct reads and two more incorrect ones on 6,104 real crops. |
+| Final identity | Parallax S4 appearance in the Crabbots identity solver | On fixed simulated tracks, S4 gained 293 correct IDs and 21 wrong IDs. |
+| Missing positions | Parallax corner detectors during gaps, with a two-second threshold | Preserve main sightings and revalidate saved geometry on each recording. |
+| Crossings and long losses | Experimental only | S4 helped one corner handoff. The workspace still withholds six reassigned names. Long-gap checks recovered no positions in the latest trial. |
+
+Start with [the combined worker](#combined-synoptic-worker-with-parallax-models)
+and [gap-only corners](#fill-gaps-from-parallax-corner-cameras). To check the
+results without a GPU, run `python3 benchmarks/2026-12-29/summarize.py`.
+See the [model roadmap](model-roadmap.md) for release criteria and the
 [product roadmap](plan.md) for later phases.
 
 ## Autonomous event workspace (Phases 2–3)
@@ -102,7 +119,209 @@ To verify both sets of checkpoints, run `python -m synoptic.models DATA/models P
 with a Parallax checkout at `b61fe30a02f2fde8a9a978e82875128d78450127`.
 `--fetch-parallax` downloads missing files and resolves matching Git LFS pointers
 after checking each downloaded hash, including the field landmark model.
-The worker runs Synoptic V21 only. This is not a paired inference benchmark.
+By default the worker runs Synoptic V21 only. This is not a paired inference benchmark.
+
+### Combined Synoptic worker with Parallax models
+
+Add `--cascade PARALLAX` to use both projects in one analysis. Use the
+Parallax checkout above and install `timm` in the GPU worker environment.
+The option works on a workspace or a single worker request.
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --fast
+python -m synoptic.crabbots CRABBOTS DATA REQUEST OUTPUT --cascade PARALLAX --fast
+```
+
+Crabbots provides calibration, detection, tracking, bumper crops, the
+scoreboard reader and the identity solver. Parallax S4 supplies appearance
+vectors for path planning and identity assignment. S1 first scores all
+three candidates on the tracked alliance. Synoptic accepts the leading
+number if its raw sequence probability is at least 0.50 and its share of
+the three candidates' probability is at least 0.98. A weak or ambiguous
+crop goes to v6. The identity solver receives one result per crop and can
+still reject a low-quality fallback. The thresholds are experimental.
+
+Keep the Crabbots configuration at `ocr_model: v6` and `appearance_model: v2`.
+The worker substitutes S4 at the existing v2 loading step. It checks the
+original Crabbots installation plus the two pinned Parallax checkpoints.
+The combined mode has its own cache key and writes
+`cascade` and `cascade_metrics` in `result.json`. Metrics include S1 and
+v6 crop counts, batches requiring fallback, S4 embeddings and elapsed
+model calls. These timings are already part of the total runtime. This
+mode needs no separate Parallax tracking pass or exported track fusion.
+
+#### Use v2 for path planning and S4 for final identity
+
+Add `--v2-planning` alongside `--cascade` to use Crabbots' v2 appearance
+model and native robot crops for the offline planner. The second pass
+uses S4 on the selected tracks for identity assignment. The S1 thresholds
+and v6 fallback stay the same. Without this flag, the combined worker
+uses S4 in both passes. Each mode has a separate cache entry.
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --v2-planning --fast
+python -m synoptic.crabbots CRABBOTS DATA REQUEST OUTPUT --cascade PARALLAX --v2-planning --fast
+```
+
+This option requires Crabbots' offline tracking configuration. Check
+`cascade.planning` for `v2` in `result.json`. In `cascade_metrics`,
+`v2_embeddings` and `v2_seconds` cover the planning model calls.
+`embeddings` and `s4_seconds` cover S4 calls, which in this mode run
+only during the second pass. Call times are included in the job duration.
+
+### Fill gaps from Parallax corner cameras
+
+Use `--gap-only` to schedule the Parallax RT-DETR corner detector from the
+finished Synoptic main tracks. This experimental option uses a dedicated
+Parallax checkout with its CUDA dependencies.
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --fast --v2-planning --gap-only
+```
+
+To keep short interpolations and reuse validated corner geometry between
+recordings of the same event, add both options below.
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --fast --v2-planning --gap-only --min-gap-s 2 --event-calibration
+```
+
+For experimental long-gap recovery and teammate crossing checks, add
+`--recovery`. The worker runs Parallax whole-match tracking once for
+additional identity evidence. To reuse a previous run, supply
+`--recovery-cache DIRECTORY` with `DIRECTORY/MATCH_KEY/result.json` and
+`DIRECTORY/MATCH_KEY/match.json` from the synchronized Parallax benchmark.
+The cache option requires those files for each queued recording. A missing
+or mismatched export fails the job. The worker checks the video hash,
+fingerprint, frame grid, roster and model versions before using its paths.
+The processing time for a cached run excludes the original Parallax pass.
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --fast --v2-planning --gap-only --min-gap-s 2 --event-calibration --recovery --recovery-cache local/previous-exports
+```
+
+Beyond five seconds from a direct main sighting, Synoptic checks Parallax
+camera observations against field boundaries, occupied positions and the
+three slots per alliance. It uses Parallax's bumper detector to crop the
+original video again, then S1 and the v6 fallback to read the digits.
+Recovery needs matching high-confidence reads on two distinct nearby
+frames in a continuous segment. Nearby teammates and conflicting camera
+assignments also trigger a reread. A main-camera name swap requires
+repeated reciprocal evidence. Unconfirmed corner handoffs revert to the
+original estimate or an empty slot. The original main positions stay fixed.
+Inspect `rechecks.json` for the readings and `recovery.json` for decisions
+and the before/after patch applied after `corner_fills.json`.
+
+Add `--s4-crossings` to the recovery command to compare robot appearance
+across a full teammate encounter. This opt-in mode uses NumPy and the
+same pinned S4 checkpoint. It retains the long-gap rules above. It adds
+one second of context on either side of each crossing, disputed identity
+or corner handoff and merges overlapping windows within a phase.
+
+Synoptic embeds full robot boxes from the original frames, then links them
+by appearance and motion within each camera. It compares the linked sequence
+with separated sightings from the same camera and phase outside the sequence.
+Confident bumper reads add up to 0.06 to a team's score. A conflicting strong
+read blocks a change. A relabel requires at least three appearances, mean
+cosine similarity of at least 0.70 and a 0.09 lead. Main-camera swaps require
+reciprocal support. A corner sighting can move to a teammate's estimated
+slot while restoring the other team's estimate. Missing or ambiguous
+evidence leaves the main track intact.
+
+`crossings.npz` contains replayable embeddings keyed by source frame and
+original team. `crossings.json` records the encounter windows, contributing
+frames, similarities, number votes and margins. Inspect the resulting
+changes in `recovery.json`. These scores measure visual similarity and
+do not estimate the probability that an identity is correct.
+
+**Replay limitation.** Reassignments clear the old identity confidence.
+The event workspace requires a confidence of at least 0.8 for an identity
+vote, so a reassigned observation can appear unnamed in the published
+replay. Compare [the source and workspace labels](benchmarks/2026-12-29/curie-handoff.csv)
+before using crossing decisions for team statistics.
+
+Synoptic uses its main clock and original tracking frames. It searches for
+missing teams and estimates between direct observations at least
+`--min-gap-s` apart (default and minimum 0.5 s). This comparison uses
+source frames and the actual video rate. Exactly two seconds qualifies at
+the two-second setting. Open-ended gaps still qualify within five seconds
+of an observation.
+The nearest same-period observation must have identity confidence of at
+least 0.8. The main estimate, or an interpolation between anchors when
+absent, selects the calibrated field end. Both ends may run within 1 m of
+midfield. Each camera runs at most once per selected frame. Layout and
+calibration may sample other frames, and video decoding can span gaps.
+
+Candidates must match the alliance, score at least 0.5 and lie within 2.5 m
+of a predicted position. Ambiguous teammates, competing boxes, isolated
+detections and implausible jumps are rejected. The worker preserves direct
+observations and the main team assignments. No eligible gaps or no usable
+corners means zero fills. The detector and merge share the worker deadline
+with the main pass. There is no second clock export or full Parallax solve.
+
+With `--event-calibration`, the worker saves only solved camera geometry
+and provenance in the workspace's `event_calibrations/` directory.
+The event, field, Parallax revision, keypoint model and panel origins
+must match. Each new recording gets its own layout and masks. A panel's
+right or bottom edge can vary by at most four pixels. Synoptic verifies
+each candidate against AprilTags in the current recording. At least two
+usable frames are required and the worst error must meet Parallax's
+corner drift limit. Failed checks trigger a fresh solve. A failed camera
+is retried on a different recording. The worker records the decisions,
+source match and errors in `calibration_cache.json`. The threshold and
+reuse option are part of the analysis cache key. Previously completed
+jobs with the same configuration still use their saved results.
+
+`gap_detections.json` stores the actual frame, camera, target teams and
+projected boxes per call. The merge verifies source hashes and recomputes
+the schedule. To reproduce the two steps on a fresh completed v2 main run
+from the same checkout, run the following commands.
+
+```sh
+python -m synoptic.gap_detector PARALLAX REQUEST OUTPUT
+python -m synoptic.corners REQUEST OUTPUT --gap-only
+```
+
+For standalone runs, put `"min_gap_s": 2` in the same request JSON used
+by both commands. Pass `--calibration-cache DIRECTORY` to
+`synoptic.gap_detector` to share geometry across runs. Use a fresh main
+output directory for each separate analysis.
+
+#### Full Parallax comparison
+
+Use `--corner-fill` with a dedicated Parallax checkout and its CUDA dependencies.
+For the v2 planner, S1 reader with v6 fallback and S4 identity features, run
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --fast --v2-planning --corner-fill
+```
+
+This experimental mode runs the main tracker first, then the full local
+Parallax whole-match tracker on the same recording, countdown and source-frame
+grid. Both processes share the worker timeout. Each mode has its own cache.
+All views can inform Parallax's team assignment. Only direct measurements
+from calibrated corner cameras can supply a position. Blended main/corner
+points and Parallax estimates are excluded.
+
+The worker keeps every observed main point. It can replace a named estimate
+or add a missing team if space remains on that alliance. It requires another
+nearby corner detection and a confident main observation of the same team
+within five seconds in the same period. It skips short gaps between main
+observations, conflicting positions, weak detections and implausible jumps.
+The main observation supplies the identity confidence. If no corner passes
+calibration, a successful Parallax main solve produces zero fills.
+
+The original `tracks.parquet` stays intact. The workspace uses the combined
+`observations.json` and lists camera sources in the replay evidence.
+`corner_fills.json` records the new points, previous estimates, identity
+anchor frames and rejection counts. To repeat the combination alone on a
+completed v2 run, keep the matching Parallax export in `OUTPUT/parallax` and
+run `python -m synoptic.corners REQUEST OUTPUT`. This command rewrites the
+observations and corner evidence files. It needs the original recording,
+the main run with `--export-clock`, and the corresponding Parallax run
+with `--clock OUTPUT/clock_samples.json`.
+
+### Separate Parallax benchmark
 
 For an experimental local Parallax run, use a dedicated clean Parallax checkout
 and its CUDA environment (including `timm`, plus `portalocker` on Windows). From Synoptic run
@@ -120,8 +339,19 @@ python -m synoptic.crabbots CRABBOTS DATA REQUEST CRAB_OUTPUT --export-clock
 python -m synoptic.parallax PARALLAX REQUEST OUTPUT --clock CRAB_OUTPUT/clock_samples.json --easyocr DATA/.cache/easyocr
 ```
 
-The countdown file contains only OCR reads tied to the source hash. A completed
-tracking job alone does not establish a successful whole-match solve or export.
+The countdown file carries OCR reads and the actual Crabbots sampling grid,
+bound to the source video hash. Parallax starts every processing window on
+that grid, including after the auto pause. When Crabbots runs at a higher
+rate, Parallax takes an integer multiple of its frame stride. Synoptic checks
+the frame numbers in the saved replay before exporting. It leaves the clock
+boundaries and predicted timestamps intact. A clock file from an older run
+without `tracking_grid` still supplies OCR only. Regenerate it with
+`--export-clock` to synchronize sampling.
+
+If the 10 Hz auto countdown fit starts up to 50 ms before the first frame,
+Synoptic clips it to zero and records `unclipped_start_s`. Earlier starts
+still fail validation. A completed tracking job alone does not establish a
+successful whole-match solve or export.
 
 ### QM8 development check
 
