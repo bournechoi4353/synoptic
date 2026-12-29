@@ -13,7 +13,7 @@ import uuid
 from . import cascade
 from .contract import number, require
 from .fusion import fuse, normalize
-from .models import CRABBOTS, CRABBOTS_REV, PARALLAX, PARALLAX_REV, sha256
+from .models import COMBINED, CRABBOTS, CRABBOTS_REV, PARALLAX, PARALLAX_REV, main_pins, sha256
 
 
 def identifier(value):
@@ -69,7 +69,10 @@ def finish(db, key, token, details):
 
 def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2_planning=False,
             corner_fill=False, gap_only=False, min_gap_s=.5, event_calibration=False,
-            recovery=False, recovery_cache=None, s4_crossings=False):
+            recovery=False, recovery_cache=None, s4_crossings=False, combined=False):
+    profile = COMBINED if combined else None
+    require(not combined or (fast and v2_planning and gap_only and min_gap_s == 2
+                             and event_calibration), "wrong combined settings")
     require(not v2_planning or cascade_root, "--v2-planning requires --cascade")
     require(not corner_fill or cascade_root, "--corner-fill requires --cascade")
     require(not gap_only or cascade_root, "--gap-only requires --cascade")
@@ -82,7 +85,7 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
     require(gap_only or (min_gap_s == .5 and not event_calibration),
             "gap settings require --gap-only")
     code, data = runtime
-    version = identifier([CRABBOTS_REV, CRABBOTS, fast, sha256(code / "config.yaml"),
+    version = identifier([CRABBOTS_REV, main_pins(profile), fast, sha256(code / "config.yaml"),
                           sha256(Path(__file__).with_name("clock.py")),
                           sha256(Path(__file__).with_name("fusion.py")),
                           sha256(Path(__file__).with_name("crabbots.py"))])
@@ -118,6 +121,8 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
         out = root / relative
         try:
             out.mkdir(parents=True)
+            if profile:
+                request["profile"] = profile
             if cascade_root:
                 request["cascade"] = cascade.profile(v2_planning)
             if corner_fill:

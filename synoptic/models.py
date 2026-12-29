@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import subprocess
 import urllib.request
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -29,6 +30,27 @@ CRABBOTS = {
     "person/best.pt": "d57f131d8cec1f7af42de04cf6e2807ee46a1cbff5d56cc07a52c4478bb24e05",
 }
 
+
+COMBINED = "combined-20261229"
+# Public checkpoint revision 340fade. Never silently mix these with V21 pins.
+COMBINED_MODELS = {
+    **CRABBOTS,
+    "detector/vH2/best.pt": "64adab877b8d30b321a78dff91ac9ef99ab786211053437f73e8d4cd6ffb51aa",
+    "detector/vA0/best.pt": "c4601eb4bcb0fb5b8cb90039390bc9ad967996daec7d95495fda8b1a064e4933",
+    "keypoints/v3b/best.pt": "151cf1cfcd86cbe471d6923b62a5ee5cd97902bc86e58f6806505741464cb6e3",
+}
+
+def main_pins(profile):
+    require(profile in (None, COMBINED), "unknown checkpoint profile")
+    return COMBINED_MODELS if profile else CRABBOTS
+
+def verify_checkout(root, expected):
+    git = ["git", "-C", str(root)]
+    head = subprocess.check_output([*git, "rev-parse", "HEAD"], text=True).strip()
+    require(head == expected, f"wrong checkout revision: {root}")
+    changes = subprocess.check_output([*git, "diff", "--name-only", "HEAD", "--",
+                                       "*.py", "*.yaml", "*.yml"])
+    require(not changes, f"modified pipeline source or configuration: {root}")
 
 def sha256(path):
     digest = hashlib.sha256()
@@ -67,7 +89,8 @@ if __name__ == "__main__":
     parser.add_argument("crabbots_models", type=Path)
     parser.add_argument("parallax_root", type=Path)
     parser.add_argument("--fetch-parallax", action="store_true")
+    parser.add_argument("--combined-20261229", action="store_const", const=COMBINED, dest="profile")
     args = parser.parse_args()
-    verify(args.crabbots_models, CRABBOTS)
+    verify(args.crabbots_models, main_pins(args.profile))
     verify(args.parallax_root, PARALLAX, args.fetch_parallax)
     print("Verified both checkpoint sets")

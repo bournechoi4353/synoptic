@@ -184,7 +184,7 @@ def run(args):
                            getattr(args, "corner_fill", False), getattr(args, "gap_only", False),
                            getattr(args, "min_gap_s", .5), getattr(args, "event_calibration", False),
                            getattr(args, "recovery", False), getattr(args, "recovery_cache", None),
-                           getattr(args, "s4_crossings", False))
+                           getattr(args, "s4_crossings", False), getattr(args, "combined_20261229", False))
         worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         insights = strategy.build(root, state)
@@ -233,7 +233,7 @@ def main():
                          help="fill gaps with synchronized Parallax corner observations")
     corners.add_argument("--gap-only", action="store_true",
                          help="run Parallax corner detectors only during gaps in Synoptic tracks")
-    parser.add_argument("--min-gap-s", type=float, default=.5,
+    parser.add_argument("--min-gap-s", type=float,
                         help="minimum time between bounding main observations with --gap-only (default 0.5)")
     parser.add_argument("--event-calibration", action="store_true",
                         help="validate and reuse corner geometry within this event workspace")
@@ -247,7 +247,16 @@ def main():
                         help="completed Parallax run with floor_fuel.json.gz; repeat per match")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--fast", action="store_true", help="experimental 10 fps, no detector TTA")
+    parser.add_argument("--combined-20261229", action="store_true",
+                        help="pinned fast combined benchmark: v2 planning, S4, 2 s corners and event calibration")
     args = parser.parse_args()
+    if args.combined_20261229:
+        if not args.cascade or args.corner_fill or args.min_gap_s not in (None, 2):
+            parser.error("--combined-20261229 requires --cascade and fixes the corner gap at 2 seconds")
+        args.fast = args.v2_planning = args.gap_only = args.event_calibration = True
+        args.min_gap_s = 2.
+    elif args.min_gap_s is None:
+        args.min_gap_s = .5
     if args.cascade and not args.worker:
         parser.error("--cascade requires --worker CRABBOTS DATA")
     if args.v2_planning and not args.cascade:

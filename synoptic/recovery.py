@@ -1,12 +1,12 @@
 """Reacquire lost robots from a synchronized Parallax run and audit crossings."""
 
 from collections import Counter, defaultdict
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
 
 from . import adapters, corners, models
-from .contract import number, require
+from .contract import Point, number, require
 
 ANCHOR_S = 5.
 CROSSING_M = 1.6
@@ -14,6 +14,17 @@ HANDOFF_M = 1.
 HANDOFF_S = .5
 MIN_READ = .98
 MIN_QUALITY = .86
+
+@dataclass(frozen=True)
+class CorrectedPoint(Point):
+    identity_evidence: dict
+
+def corrected(p, track, team, decision, **support):
+    """The original confidence described the old assignment, not the correction."""
+    evidence = dict(support, decision=decision, frame=p.frame, source_track=p.track,
+                    original=p.team, team=team)
+    return CorrectedPoint(**dict(vars(p), track=track, team=team, identity_confidence=None,
+                                 identity_evidence=evidence))
 
 
 def read(path):
@@ -159,7 +170,7 @@ def reconcile(main, merged, jobs, evidence, match):
         groups[reason == "loss", p.team, p.track].append(p)
     # Corroborate within one continuous path. Never carry evidence across
     # phases, track breaks, or a competing strong read.
-    support = {}
+    support, read_frames = {}, {}
     for group in groups.values():
         for seq in _segments(group, fps):
             for p in seq:
@@ -168,6 +179,7 @@ def reconcile(main, merged, jobs, evidence, match):
                 counts.pop(None, None)
                 if len(counts) == 1 and max(counts.values()) >= 2:
                     support[p.frame, p.team] = next(iter(counts))
+                    read_frames[p.frame, p.team] = [q.frame for q in neighbors if votes[q.frame, q.team]]
     accepted = []
     for key, (p, reason) in jobs.items():
         confirmed = support.get(key)
@@ -183,7 +195,8 @@ def reconcile(main, merged, jobs, evidence, match):
             other = p.frame, confirmed
             if (confirmed and confirmed != p.team and support.get(other) == p.team
                     and "main" in jobs[other][0].cameras and jobs[other][1] != "loss"):
-                result[p.frame, p.track] = replace(p, team=confirmed, identity_confidence=None)
+                result[p.frame, p.track] = corrected(p, p.track, confirmed, "reciprocal_swap",
+                    reads=read_frames[key], reciprocal_reads=read_frames[other])
                 decisions[key] = "reciprocal_swap"
             else:
                 decisions[key] = "review" if votes[key] not in (None, p.team) else "keep_main"
@@ -216,8 +229,9 @@ def reconcile(main, merged, jobs, evidence, match):
         track = same.track if same else f"recovered:{p.team}"
         require(same is None or same.source != "observed", "cannot overwrite direct data")
         require(same or (p.frame, track) not in result, "recovery track collision")
-        result[p.frame, track] = replace(p, track=track, identity_confidence=None)
         decisions[p.frame, p.team] = "replace_estimate" if same else "recover"
+        key = p.frame, p.team
+        result[p.frame, track] = corrected(p, track, p.team, decisions[key], reads=read_frames[key])
     paths = sorted(result.values(), key=lambda p: (p.frame, p.track))
     for frame in corners.index_main(paths)[0].values():
         teams = [p.team for p in frame if p.team]

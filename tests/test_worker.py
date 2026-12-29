@@ -1,4 +1,5 @@
 import json
+import runpy
 from pathlib import Path
 from types import SimpleNamespace
 from dataclasses import make_dataclass
@@ -18,6 +19,25 @@ from synoptic.parallax import calibrate, clock_reads, export_replay, synchronize
 
 
 class Vision(unittest.TestCase):
+    def test_combined_profile(self):
+        check = Path(__file__).resolve().parents[1] / "benchmarks/2026-12-29/Bourne/check.py"
+        audit = runpy.run_path(str(check))["check"]
+        self.assertEqual(audit(),
+                         dict(samples=23654, correct=22859, wrong=62))
+        with self.assertRaisesRegex(ValueError, "all three"):
+            audit([check])
+        self.assertIs(models.main_pins(None), models.CRABBOTS)
+        with self.assertRaises(ValueError):
+            models.main_pins("unverified")
+        argv = ["workspace","event","--worker","code","data","--cascade","px","--combined-20261229"]
+        with patch("sys.argv", argv), patch.object(workspace, "run") as run:
+            workspace.main()
+            args = run.call_args.args[0]
+            self.assertTrue(args.fast and args.v2_planning and args.gap_only and args.event_calibration)
+            self.assertEqual(args.min_gap_s, 2)
+        with patch("sys.argv", argv+["--min-gap-s","0.5"]), patch("sys.stderr"), self.assertRaises(SystemExit):
+            workspace.main()
+
     def test_continuous_tracking_grid_across_clock_pause(self):
         grid = tracking_grid([0, 0, 3, 3, 6, 6], 30, 10, 4980)
         periods = [dict(processing_start_frame=0, start_frame=20),
@@ -226,6 +246,14 @@ class Vision(unittest.TestCase):
                                  dict(cascade.profile(), planning="v2"))
                 with self.assertRaisesRegex(ValueError, "requires --cascade"):
                     worker.process(db, root, state, (root, root), 60, v2_planning=True)
+                for combined in (False, True, True):
+                    worker.process(db, root, state, (root, root), 60, fast=True, cascade_root=root,
+                                   v2_planning=True, gap_only=True, min_gap_s=2,
+                                   event_calibration=True, combined=combined)
+                self.assertEqual(normalize.call_count, 5)
+                req = normalize.call_args.args[0]
+                self.assertEqual(req["profile"], models.COMBINED)
+                self.assertNotIn("profile", normalize.call_args_list[-2].args[0])
 
     def test_workspace_worker_replay_restart_and_timeout(self):
         try:
@@ -322,6 +350,38 @@ class Vision(unittest.TestCase):
                 workspace.main()
                 self.assertFalse(match()["cached"])
                 self.assertNotEqual(root / match()["report"], report)
+                def combined(cmd, **kwargs):
+                    if "synoptic.crabbots" not in cmd:
+                        return
+                    runner(cmd, **kwargs)
+                    path = Path(cmd[-1]) / "result.json"
+                    result = json.loads(path.read_text())
+                    result.update(profile=models.COMBINED, cascade=cascade.profile(True),
+                                  cascade_metrics={}, process_fps=10, detector_tta=False,
+                                  config_sha256="cfg", gpu="gpu", torch="torch")
+                    if valid:
+                        result["models"] = models.COMBINED_MODELS
+                    path.write_text(json.dumps(result))
+
+                def gaps(out, contract, tracks, result, minimum):
+                    self.assertEqual(minimum, 2)
+                    return tracks, dict(seconds=0, parallax_seconds=1, peak_allocated_bytes=1)
+
+                run.side_effect = combined
+                with patch("sys.argv", args+["--cascade", str(root), "--combined-20261229"]), \
+                        patch("synoptic.gap_detector.integrate", side_effect=gaps):
+                    valid = False
+                    workspace.main()
+                    self.assertIn("wrong recording or pipeline", match()["analyses"][digest]["error"])
+                    self.assertTrue(match()["cached"])
+                    valid = True
+                    (root / "config.yaml").write_text("combined")
+                    workspace.main()
+                    self.assertEqual(match()["analyses"][digest]["profile"], models.COMBINED)
+                    calls = run.call_count
+                    workspace.main()
+                    self.assertEqual(run.call_count, calls)
+                run.side_effect = runner
                 with patch("synoptic.intake.inspect_video", return_value=dict(sha256="new", fps=60)):
                     workspace.main()
                 self.assertNotIn("report", match())

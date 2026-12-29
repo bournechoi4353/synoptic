@@ -1,10 +1,11 @@
 import unittest
-from dataclasses import replace
+from dataclasses import asdict, replace
 from pathlib import Path
 from unittest.mock import patch
 
 from synoptic import recovery as r, recheck
 from synoptic.contract import point
+from synoptic.fusion import fuse
 
 MATCH = dict(match_key="test", field_m=[16, 8], alliances={"red": [1, 2, 3], "blue": [4, 5, 6]},
              video=dict(fps=60, frame_count=12000), clock=dict(start_frame=0, auto_end_frame=1200,
@@ -31,6 +32,7 @@ class TestRecovery(unittest.TestCase):
         votes = {(f, 1): [read(1)] for f in (306, 312)}
         paths, audit = merge(main, main, donors, votes)
         self.assertEqual([p.frame for p in paths], [0, 306, 312, 318])
+        self.assertEqual([f["robots"][0]["team"] for f in fuse({"v":list(map(asdict, paths))})], [1]*4)
         self.assertEqual(audit[-1]["decision"], "unconfirmed")
         del votes[306, 1]
         self.assertEqual(merge(main, main, donors, votes)[0], main)
@@ -53,6 +55,10 @@ class TestRecovery(unittest.TestCase):
         votes = {(p.frame,p.team):[read(3-p.team)] for p in main}
         paths, audit = merge(main, main, [], votes)
         self.assertEqual([p.team for p in paths],[2,1,2,1])
+        rows = list(map(asdict, paths))
+        self.assertEqual([r["team"] for f in fuse({"v":rows}) for r in f["robots"]], [2,1,2,1])
+        rows[0]["identity_evidence"]["reciprocal_reads"] = [60]
+        self.assertIsNone(next(fuse({"v":rows}))["robots"][0]["team"])
         self.assertEqual([p.x_m for p in paths],[p.x_m for p in main])
         del votes[60,2]
         self.assertEqual(merge(main, main, [], votes)[0], main)

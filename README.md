@@ -234,11 +234,10 @@ frames, similarities, number votes and margins. Inspect the resulting
 changes in `recovery.json`. These scores measure visual similarity and
 do not estimate the probability that an identity is correct.
 
-**Replay limitation.** Reassignments clear the old identity confidence.
-The event workspace requires a confidence of at least 0.8 for an identity
-vote, so a reassigned observation can appear unnamed in the published
-replay. Compare [the source and workspace labels](benchmarks/2026-12-29/curie-handoff.csv)
-before using crossing decisions for team statistics.
+**Replay evidence.** Reassignments clear the old confidence. Supported
+corrections vote using separate sequence or repeated-read evidence, not a
+fabricated probability. Ordinary votes still require 0.8 confidence.
+See [the pinned combined profile and publication checks](benchmarks/2026-12-29/Bourne/).
 
 Synoptic uses its main clock and original tracking frames. It searches for
 missing teams and estimates between direct observations at least

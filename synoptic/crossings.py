@@ -1,6 +1,5 @@
 """Sequence-level S4 matching for teammate encounters, with optional digit support."""
 from collections import Counter, defaultdict
-from dataclasses import replace
 from itertools import groupby
 from statistics import mean
 import time
@@ -216,6 +215,7 @@ def _score(lane, roster, references, vectors, votes, fps):
                    original=dict(names), similarity=scores, bumper_votes=dict(support),
                    winner=winner, margin=margin, confirmed=confident)
     supported = {}
+    summary["corrections"] = []
     if confident:
         for label, group in groupby(enumerate(lane), key=lambda item: item[1].team):
             rows = list(group)
@@ -231,6 +231,11 @@ def _score(lane, roster, references, vectors, votes, fps):
                         continue
                 elif names[winner] < 3:
                     continue
+                summary["corrections"].append(dict(
+                    original=label, frames=[p.frame for _, p in rows], similarity=score,
+                    previous_similarity=float(gallery[label][idx].mean()) if label in gallery else None,
+                    anchor_frames=[q.frame for q in lane if q.team == winner] if label not in gallery else [],
+                    lane_margin=margin))
             for _, p in rows:
                 supported[key(p)] = winner
     return supported, summary
@@ -250,7 +255,7 @@ def resolve(main, merged, jobs, evidence, match, vectors):
                     and all(r["camera"] in p.cameras for r in evidence[k]), "wrong crossing evidence")
             votes[k] = recovery.verdict(evidence[k], match["alliances"][p.alliance])
     references = _references(merged, jobs, vectors, fps)
-    windows, claims = [], {}
+    windows, claims, support = [], {}, {}
     for start, end, members in episodes(jobs, points, fps):
         color = members[0].alliance
         lanes = []
@@ -261,6 +266,9 @@ def resolve(main, merged, jobs, evidence, match, vectors):
             summary["keys"] = [key(p) for p in lane]
             lanes.append(summary)
             claims.update(supported)
+            for correction in summary["corrections"]:
+                for frame in correction["frames"]:
+                    support[frame, correction["original"]] = correction
         windows.append(dict(first=start, last=end, alliance=color, lanes=lanes))
 
     base = {(p.frame, p.track): p for p in main}
@@ -278,7 +286,7 @@ def resolve(main, merged, jobs, evidence, match, vectors):
             other = next((q for q in by_frame[f] if q.team == winner), None)
             if (other and other.source == "observed" and claims.get(key(other)) == team
                     and proposals[f, team] == 1 and other.cameras == p.cameras):
-                output[index] = replace(p, team=winner, identity_confidence=None)
+                output[index] = recovery.corrected(p, p.track, winner, "sequence_swap", **support[k])
                 decision = "sequence_swap"
             elif ("main" not in p.cameras and other and other.source in
                   ("held", "interpolated", "coasting") and all(
@@ -286,7 +294,8 @@ def resolve(main, merged, jobs, evidence, match, vectors):
                     for q in history[winner] if recovery._near(p, q, fps, .5))):
                 # Restore the old estimate, then apply the measured box to the
                 # correct empty slot. Never displace a measured teammate.
-                output[f, other.track] = replace(p, team=winner, track=other.track, identity_confidence=None)
+                output[f, other.track] = recovery.corrected(p, other.track, winner, "sequence_reassign",
+                                                            **support[k])
                 decision = "sequence_reassign"
         if decision.startswith("keep") and (votes.get(k) not in (None, team)
                 or winner not in (None, team) or

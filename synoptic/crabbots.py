@@ -16,7 +16,7 @@ from unittest.mock import patch
 from . import cascade
 from .clock import refine
 from .contract import number, require
-from .models import CRABBOTS, CRABBOTS_REV, sha256, verify
+from .models import CRABBOTS, CRABBOTS_REV, PARALLAX_REV, main_pins, sha256, verify, verify_checkout
 
 
 def tracking_grid(frames, fps, process_fps, frame_count):
@@ -46,7 +46,12 @@ def run(root, data, request, out, fast=False, export_clock=False, cascade_root=N
     start = time.monotonic()
     video = Path(request["path"])
     require(sha256(video) == request["sha256"], "recording changed")
-    verify(data / "models", CRABBOTS)
+    pins = main_pins(request.get("profile"))
+    if request.get("profile"):
+        require(fast and v2_planning and cascade_root, "wrong combined configuration")
+        verify_checkout(root, CRABBOTS_REV)
+        verify_checkout(cascade_root, PARALLAX_REV)
+    verify(data / "models", pins)
     out.mkdir(parents=True, exist_ok=True)
     scratch = out / "data"
     scratch.mkdir()
@@ -133,12 +138,14 @@ def run(root, data, request, out, fast=False, export_clock=False, cascade_root=N
     result = dict(match_key=key, sha256=request["sha256"], revision=CRABBOTS_REV,
                   fps=reader.fps, frame_count=reader.n_frames,
                   clock_fit=fit, process_fps=meta["fps"], detector_tta=meta["detector_tta"],
-                  config_sha256=sha256(config), models=CRABBOTS, clock=meta["clock"],
+                  config_sha256=sha256(config), models=pins, clock=meta["clock"],
                   calibrated_frac=meta["calibrated_frac"], calibration_rms_px=float(rms),
                   landmarks=len(used), field_m=[field.length, field.width],
                   gpu=torch.cuda.get_device_name(), torch=torch.__version__,
                   peak_allocated_bytes=torch.cuda.max_memory_allocated(),
                   seconds=time.monotonic() - start)
+    if request.get("profile"):
+        result["profile"] = request["profile"]
     if metrics is not None:
         result.update(cascade=cascade.profile(v2_planning), cascade_metrics=asdict(metrics))
     (out / "result.json").write_text(json.dumps(result, indent=2))

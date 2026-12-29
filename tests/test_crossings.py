@@ -1,9 +1,13 @@
+import json
+import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
-from synoptic import cascade, crossings as c, models
+from synoptic import cascade, crossings as c, fusion, models, recovery, worker
 from synoptic.contract import point
 from synoptic.recovery import targets
 
@@ -61,6 +65,53 @@ class SequenceTests(unittest.TestCase):
             _, audit, _ = self.solve(main, merged, lambda p: 1 if p.frame >= 210 else p.team,
                 {(264, 2): [dict(team=2, camera="corner_left", quality=quality, posterior=.999)]})
             self.assertEqual(sum(r["decision"] == "sequence_reassign" for r in audit), count)
+
+    def test_handoff_from_source_frames_to_paths(self):
+        main, merged = sequence()
+        jobs = targets(main, merged, [], [], MATCH, 2)
+        vectors = {k: np.eye(3)[0 if p.frame >= 210 else p.team-1]
+                   for k, p in c.observed(merged).items()}
+        match = dict(MATCH, match_key="test")
+        result = dict(sha256="source", field_m=match["field_m"], seconds=1, peak_allocated_bytes=0)
+        request = dict(gap_only=True, recovery=True, s4_crossings=True, min_gap_s=2)
+        gap_info = dict(seconds=1, parallax_seconds=0, peak_allocated_bytes=0)
+        with tempfile.TemporaryDirectory() as tmp, closing(sqlite3.connect(":memory:")) as db:
+            root = Path(tmp)
+            db.row_factory = sqlite3.Row
+            worker.setup(db)
+            (root / "parallax").mkdir()
+            (root / "parallax/result.json").write_text(json.dumps(result))
+            for name in ("result.json", "tracks.parquet", "gap_detections.json", "parallax/match.json"):
+                (root / name).write_bytes(b"fixture")
+            data = dict(inputs=recovery.inputs(root, root/"parallax"), stages={}, appearance={},
+                        seconds=0, metrics={}, peak_allocated_bytes=0,
+                        rows=[dict(frame=f, team=t, reads=[]) for f,t in jobs])
+            (root / "rechecks.json").write_text(json.dumps(data))
+            with patch.object(fusion, "load_main", return_value=(result, match, main)), \
+                    patch("synoptic.gap_detector.integrate", return_value=(merged, gap_info)), \
+                    patch.object(recovery, "plan", return_value=jobs), patch.object(c, "bank", return_value=vectors):
+                details = fusion.normalize(request, root)
+            match["analyses"] = {"source": dict(details, status="complete", run=".")}
+            worker.publish_match(db, root, match)
+            report = json.loads((root / match["report"]).with_name("paths.json").read_bytes())
+            restored = [r for frame in report["frames"] for r in frame["robots"]
+                        if r["evidence"][0]["frame"] >= 264]
+            self.assertEqual([r["team"] for r in restored], [1]*4)
+            for r in restored:
+                evidence, = r["evidence"]
+                self.assertTrue(evidence["voted"])
+                self.assertIsNone(evidence["identity_confidence"])
+                self.assertEqual(evidence["identity_evidence"]["source_track"], "2")
+                self.assertEqual(evidence["identity_evidence"]["frames"], [264,270,276,282])
+            row = next(p for p in json.loads((root/"observations.json").read_bytes()) if p["frame"] == 264)
+            for change in (dict(frames=[264]*3), dict(previous_similarity=None),
+                           dict(previous_similarity=.99), dict(team=2), dict(decision="review")):
+                bad = dict(row, identity_evidence=dict(row["identity_evidence"], **change))
+                self.assertIsNone(next(fusion.fuse({"x":[bad]}))["robots"][0]["team"])
+            other = dict(row, identity_evidence=None, identity_confidence=.99)
+            for conflict in (dict(other, team=2), dict(other, x_m=9)):
+                robots = next(fusion.fuse({"x":[row], "y":[conflict]}))["robots"]
+                self.assertTrue(all(r["team"] is None for r in robots))
 
     def test_main_swaps_require_two_sustained_reciprocal_appearances(self):
         main = refs("main") + [robot(f, t, 3+t) for f in range(210, 246, 6) for t in (1, 2)]
