@@ -163,6 +163,58 @@ python3 -m synoptic matches/2026cur_qm8.json \
 
 The CLI prints scores and creates a new JSON file containing both normalized runs, input SHA-256 hashes, the match contract, annotated teams and scores. It refuses to overwrite an existing result. Use a new filename per comparison. The checked-in summary replaces the raw `runs` arrays with `point_counts`.
 
+## Hybrid experiments and action reports
+
+Benchmark full comparison files (not summaries). Repeat `--case` with a
+different match and its labels to pool samples. `--check` returns 1 when the
+full-rate hybrid misses an accuracy or wrong-team gate. Labels are offline only.
+
+```sh
+python3 -m synoptic.benchmark --case local/cur/comparison.json local/cur/truth/*.json \
+  --output local/cur/hybrid.json --check
+```
+
+`hybrid` associates same-alliance positions within 0.8 m on the exact source
+frame, abstaining on conflicts. `selective` replaces only estimated primary
+positions with uniquely agreeing secondary measurements. These combine model
+outputs, not weights, OCR logits or embeddings. The production tracker remains
+Crabbots. Compare `*_shared_frames` too: at unequal frame rates the 10 Hz
+evaluator can select primary-only frames even when fusion changes other frames.
+
+Curie QM8 development run (`test1` + automatic three-view `auto5`, five labeled
+teams, 1,592 shared frames). Percentages use visible reference samples:
+
+| Shared-frame input | Correct ≤1 m | Correct ≤0.5 m | Wrong ≤1 m | Measured-only correct ≤1 m |
+|---|---:|---:|---:|---:|
+| Crabbots | 91.97% | 72.04% | 0.88% | 79.25% |
+| Parallax | 77.79% | 46.20% | 4.17% | 66.22% |
+| Hybrid | 73.97% | 57.49% | 0.40% | 69.69% |
+| Selective | 92.53% | 71.68% | 0.96% | 81.85% |
+
+Selective replaced 274 estimates but increased wrong-team time. At full
+rate both experiments tied Crabbots at 92.32% within 1 m. Neither passed.
+This is not a held-out evaluation.
+
+The workspace publishes `actions.json`, `recommendations.json` and
+`recommendations.html` alongside movement reports. For a completed Parallax
+benchmark on the same recording, pass its output directory (repeat per run):
+
+```sh
+python3 -m synoptic.workspace local/event --parallax-run local/auto5
+```
+
+The directory needs `result.json` and that job's `floor_fuel.json.gz`.
+Synoptic checks job, model, recording, field and event metadata. A launch box
+must agree with a uniquely nearby named robot on the same frame. The 85
+corroborated QM8 samples are **not** 85 attempts or scores. Candidates can
+suggest partners but remain unconfirmed. Center-line round trips are not
+scoring cycles; proximity is not defense and endgame motion is not a climb.
+Optional machine-observed piece tracks (`pieces.json` beside `paths.json`;
+schema in `synoptic/actions.py`) enable possession and flight analysis.
+Parallax launch boxes alone do not provide those tracks. Keep external runs
+for re-import after restoring a database backup. Rankings and predictions
+stay unavailable pending independent validation.
+
 ## Contract v1
 
 - **Match:** [manifest](matches/2026cur_qm8.json) with season, event and match IDs, three stations per alliance (`null` for vacant), field dimensions, source video and clock. Local IDs are allowed. Each run keeps its own track IDs; a team number is not a permanent track ID.

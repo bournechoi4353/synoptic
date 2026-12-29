@@ -5,6 +5,7 @@ import asyncio
 from dataclasses import replace
 import json
 import os
+import shutil
 from pathlib import Path
 import sys
 import threading
@@ -185,6 +186,9 @@ async def benchmark(root, request, out, clock=None, easyocr=None):
     require(job.status == "completed", str(job.error))
     export = export_replay(app, api, request, job.job_id)
     (out / "match.json").write_text(json.dumps(export, allow_nan=False))
+    fuel = app.REPLAYS_DIR / job.job_id / "floor_fuel.json.gz"
+    if fuel.is_file():
+        shutil.copyfile(fuel, out / fuel.name)
 
 
 if __name__ == "__main__":

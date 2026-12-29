@@ -6,13 +6,14 @@ import re
 import sqlite3
 import sys
 import time
+import zlib
 from datetime import datetime, timezone
 from html import escape
 from pathlib import Path
 
 from .contract import require
 from .intake import discover
-from . import evidence, strategy, worker
+from . import actions, evidence, recommendations, strategy, worker
 
 
 COLORS = ("red", "blue")
@@ -62,7 +63,7 @@ def schedule(path):
         require(start is None or type(start) is int, "invalid match time")
         matches.append(dict(match_key=key, time=start, alliances=teams, scores=scores,
                             videos=[dict(type=v["type"], key=v["key"]) for v in videos]))
-    if isinstance(raw, list):
+    if isinstance(raw, list) or all(m["time"] is not None for m in matches):
         matches.sort(key=lambda m: (m["time"] is None, m["time"]))
     return event, matches
 
@@ -126,6 +127,7 @@ def dashboard(state):
         if match.get("report"):
             analysis += f' <a href="{escape(match["report"])}">Replay</a>'
         analysis += f' <a href="strategy.html#{escape(match["match_key"])}">Briefing</a>'
+        analysis += f' <a href="recommendations.html#{escape(match["match_key"])}">Roles</a>'
         cells.append(analysis or "—")
         return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
 
@@ -142,7 +144,8 @@ tr:nth-child(odd){{background:#edf4fc}}summary{{cursor:pointer;padding:.4em}}</s
 <h1>Synoptic · {show(state['event_key'])}</h1>
 Schedule: {state['refreshed']} · Scan: {state['scanned']}
 <p>{show(state['warning'] or '')}</p>
-<p>— = unknown. Intake and analysis are separate. <a href="strategy.html">Partner pool</a></p>
+<p>— = unknown. Intake and analysis are separate. <a href="strategy.html">Partner pool</a> ·
+<a href="recommendations.html">Partner options</a> · <a href="actions.json">Action evidence</a></p>
 {header}{''.join(rows.values())}{end}<h2>Team schedules</h2>{teams}"""
 
 
@@ -180,7 +183,19 @@ def run(args):
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         insights = strategy.build(root, state)
         evidence.clips(root, state, insights, allow_encode=scanning)
-        for name, content in [("strategy.json", json.dumps(insights, indent=2, allow_nan=False)),
+        if getattr(args, "parallax_run", None):
+            from .launches import ingest
+            for directory in args.parallax_run:
+                try:
+                    ingest(root, state, directory)
+                except (*worker.ARTIFACT_ERRORS, EOFError, zlib.error) as exc:
+                    print(f"Skipped Parallax evidence {directory}: {exc}", file=sys.stderr)
+        games = actions.build(root, state)
+        options = recommendations.build(state, games, insights)
+        for name, content in [("actions.json", json.dumps(games, indent=2, allow_nan=False)),
+                              ("recommendations.json", json.dumps(options, indent=2, allow_nan=False)),
+                              ("recommendations.html", recommendations.page(options)),
+                              ("strategy.json", json.dumps(insights, indent=2, allow_nan=False)),
                               ("strategy.html", strategy.page(insights)),
                               ("event.json", json.dumps(state, indent=2)),
                               ("index.html", dashboard(state))]:
@@ -203,6 +218,8 @@ def main():
     parser.add_argument("--scan", action="store_true")
     parser.add_argument("--watch", type=int, metavar="SECONDS")
     parser.add_argument("--worker", type=Path, nargs=2, metavar=("CRABBOTS", "DATA"))
+    parser.add_argument("--parallax-run", type=Path, action="append",
+                        help="completed Parallax run with floor_fuel.json.gz; repeat per match")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--fast", action="store_true", help="experimental 10 fps, no detector TTA")
     args = parser.parse_args()
