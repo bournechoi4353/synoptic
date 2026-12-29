@@ -256,6 +256,32 @@ automatic three-view run the corner guard instead reached 6,981 correct
 and 49 wrong, cutting the longest swap from 1.1 to 0.6 s. No production
 change: these results do not meet release gates or establish generalization.
 
+### Resumable fusion experiments
+
+See [benchmark.md](benchmark.md) for the iteration log snapshot. In a new
+experiment directory, create `overnight.json`, for example:
+
+```json
+{"iterations": 100, "cases": [["comparison.json", "truth/3128.json", "truth/6773.json"]]}
+```
+
+Run `python3 -m synoptic.overnight path/to/overnight.json`. List every label
+file explicitly; paths are relative to the config. Each case uses the same
+inputs as `synoptic.occlusion --case`. Use a separate directory per search.
+The first 20 trials compare crossing rejection, support from nearby direct
+measurements, age caps, streaks, gap bridging and smoothing. Later trials
+vary the best five policies. The optional `"campaign": "fallback"` runs
+up to 24 follow-ups to adaptive #53: when no eligible corner donors exist,
+require repeated main-view evidence within 1 m instead of dropping crowded
+estimates without a replacement.
+
+After each trial, `overnight.state.json` stores hashes, policies, all-point
+and measured-only scores and change counts; `benchmark.md` shows the live
+ranking. Create `STOP` beside the config to stop between trials. Remove it
+and rerun to resume or increase `iterations`. Code, evidence or campaign
+changes require a fresh directory. Never treat an adaptive search on the
+development labels as a blind test or an automatic promotion.
+
 ## Contract v1
 
 - **Match:** [manifest](matches/2026cur_qm8.json) with season, event and match IDs, three stations per alliance (`null` for vacant), field dimensions, source video and clock. Local IDs are allowed. Each run keeps its own track IDs; a team number is not a permanent track ID.

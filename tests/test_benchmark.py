@@ -49,6 +49,64 @@ class Benchmark(unittest.TestCase):
             return
         return json.loads(proc.stdout)
 
+    def test_overnight_resume_stop_and_changed_evidence(self):
+        case = self.case("development", [3128, "gap", 3128], [3128]*3)
+        cases = [[f.name for f in case[1:]]]
+        config = self.save("overnight.json", dict(iterations=12, cases=cases))
+        cmd = [sys.executable, "-m", "synoptic.overnight", config]
+        stop = self.folder / "STOP"
+        checkpoint = self.folder / "overnight.state.json"
+        stop.touch()
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+        self.assertEqual(json.loads(checkpoint.read_bytes())["rows"], [])
+        stop.unlink()
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+        first = json.loads(checkpoint.read_bytes())["rows"]
+        self.assertEqual(len(first), 12)
+        self.save("overnight.json", dict(iterations=24, cases=cases))
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+        original = checkpoint.read_bytes()
+        rows = json.loads(original)["rows"]
+        self.assertEqual(rows[:12], first)
+        self.assertEqual(len({json.dumps(r["policy"], sort_keys=True) for r in rows}), 24)
+        self.assertEqual(rows[0]["results"][0]["measured"]["correct"], 3)
+        journal = self.folder / "benchmark.md"
+        journal.unlink()
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+        self.assertIn("|24|", journal.read_text(encoding="utf-8"))
+        case[2].write_text("{}")
+        self.assertEqual(subprocess.run(cmd, cwd=ROOT, capture_output=True).returncode, 2)
+        self.assertEqual(checkpoint.read_bytes(), original)
+
+    def test_fallback_campaign_is_bounded_and_cannot_mix_with_adaptive(self):
+        case = self.case("main", [3128, "gap"], [3128]*2)
+        cfg = dict(iterations=24, cases=[[f.name for f in case[1:]]], campaign="fallback")
+        config = self.save("overnight.json", cfg)
+        cmd = [sys.executable, "-m", "synoptic.overnight", config]
+        subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True)
+        checkpoint = self.folder / "overnight.state.json"
+        original = checkpoint.read_bytes()
+        rows = json.loads(original)["rows"]
+        self.assertEqual(len({json.dumps(r["policy"], sort_keys=True) for r in rows}), 24)
+        for change, message in [({"iterations": 25}, b"up to 24"), ({"campaign": None}, b"campaign or code changed")]:
+            self.save("overnight.json", {**cfg, **change})
+            result = subprocess.run(cmd, cwd=ROOT, capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn(message, result.stderr)
+            self.assertEqual(checkpoint.read_bytes(), original)
+
+    def test_overnight_unknown_after_cap(self):
+        case = self.case("uncertain", [3128], ["gap"])
+        data = json.loads(case[1].read_bytes())
+        data["runs"]["crabbots"][0]["source"] = "unknown"
+        case[1].write_text(json.dumps(data))
+        config = self.save("overnight.json", dict(iterations=9, cases=[[f.name for f in case[1:]]]))
+        subprocess.run([sys.executable, "-m", "synoptic.overnight", config],
+                       cwd=ROOT, check=True, capture_output=True)
+        state = json.loads((self.folder / "overnight.state.json").read_bytes())
+        self.assertTrue(all(r["results"][0]["measured"] is None for r in state["rows"]))
+        self.assertIn("No iteration beats", (self.folder / "benchmark.md").read_text(encoding="utf-8"))
+
     def test_occlusion_sweep_cli_and_rejection(self):
         case = self.case("2026cur_qm8", [3128, "gap", 3128], [3128]*3)
         output = self.folder / "sweep.json"

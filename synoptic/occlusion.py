@@ -224,7 +224,7 @@ def metrics(reference, bins):
                 longest_swap_s=max((s["duration_s"] for s in swaps(reference, bins)), default=0))
 
 
-def experiment(paths):
+def load_case(paths):
     comparison, *labels = paths
     data = json.loads(comparison.read_bytes())
     require(data["schema_version"] == 1, "unsupported comparison schema")
@@ -238,6 +238,11 @@ def experiment(paths):
     reference = evaluate.samples(truth, reference=True)
     require(reference, "no visible truth")
     boundary = round(match["clock"]["auto_s"]*10)
+    return match["match_key"], primary, secondary, reference, boundary
+
+def experiment(paths):
+    comparison, *labels = paths
+    key, primary, secondary, reference, boundary = load_case(paths)
     results = {}
     measured_scores = {}
     if primary and all(p.source == "unknown" for rows in primary.values() for p in rows):
@@ -251,7 +256,7 @@ def experiment(paths):
             measured_scores[signature] = metrics(reference, measured)
         results[name] = dict(policy=vars(policy), changes=dict(stats), all=metrics(reference, bins),
                              measured=measured_scores[signature])
-    return dict(match_key=match["match_key"], comparison_sha256=sha256(comparison),
+    return dict(match_key=key, comparison_sha256=sha256(comparison),
                 labels_sha256=[sha256(p) for p in labels], results=results)
 
 
