@@ -9,14 +9,70 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from synoptic import models, worker, workspace
+from synoptic import cascade, models, worker, workspace
 from synoptic.backup import snapshot
 from synoptic.fusion import fuse
 from synoptic.clock import refine
-from synoptic.parallax import calibrate, clock_reads, export_replay
+from synoptic.crabbots import tracking_grid
+from synoptic.parallax import calibrate, clock_reads, export_replay, synchronized_windows
 
 
 class Vision(unittest.TestCase):
+    def test_continuous_tracking_grid_across_clock_pause(self):
+        grid = tracking_grid([0, 0, 3, 3, 6, 6], 30, 10, 4980)
+        periods = [dict(processing_start_frame=0, start_frame=20),
+                   dict(processing_start_frame=695, start_frame=710)]
+        compute = Mock(return_value=([(0, 690), (695, 4979)], periods, False, None))
+        stride, aligned = synchronized_windows(compute, grid, 10)
+        windows, updated, _, _ = aligned([], 30, 4980, auto_only=False)
+        self.assertEqual(stride, 3)
+        self.assertEqual(windows, [(0, 690), (696, 4979)])
+        self.assertEqual(updated[1], dict(processing_start_frame=696, start_frame=710))
+        self.assertEqual(periods[1]["processing_start_frame"], 695)
+        frames = [i for a, b in windows for i in range(a, b + 1, stride)]
+        self.assertTrue(set(frames) <= set(range(0, 4980, 3)))
+        self.assertEqual(frames[-1], 4977)
+
+    def test_nonzero_origin_and_dense_primary(self):
+        grid = tracking_grid([61, 63, 65], 59.94, 29.97, 600)
+        compute = Mock(return_value=([(11, 599)], [], False, None))
+        stride, aligned = synchronized_windows(compute, grid, 10)
+        self.assertEqual(stride, 6)
+        self.assertEqual(aligned([], 59.94, 600)[0], [(13, 599)])
+        for fps, n in [(30, 600), (59.94, 601)]:
+            with self.assertRaisesRegex(ValueError, "video mismatch"):
+                aligned([], fps, n)
+        compute.return_value = ([(0, 599)], [], True, "no clock")
+        with self.assertRaisesRegex(ValueError, "fallback"):
+            aligned([], 59.94, 600)
+        with self.assertRaisesRegex(ValueError, "irregular"):
+            tracking_grid([1, 3, 7], 60, 30, 600)
+
+    def test_auto_begins_at_first_frame(self):
+        rough = SimpleNamespace(auto_start_s=-.25, teleop_start_s=23,
+                                auto_s=20, teleop_s=140)
+        def samples(offset):
+            return [(start + i / 10, duration - i // 10)
+                    for start, duration in [(offset, 20), (23, 140)]
+                    for i in range(101) if start + i / 10 >= 0]
+        fit = refine(samples(0), rough)
+        self.assertEqual(fit["auto"]["start_s"], 0)
+        self.assertAlmostEqual(fit["auto"]["unclipped_start_s"], -.05)
+        with self.assertRaisesRegex(ValueError, "period boundaries"):
+            refine(samples(-.1), rough)
+
+    def test_invalid_grid_and_short_windows(self):
+        grid = tracking_grid([0, 3], 30, 10, 30)
+        for bad in [{}, dict(grid, step=0), dict(grid, first=True), dict(grid, fps="30")]:
+            with self.assertRaisesRegex(ValueError, "tracking grid"):
+                synchronized_windows(Mock(), bad, 10)
+        with self.assertRaisesRegex(ValueError, "rate"):
+            tracking_grid([0, 3], 30, 0, 30)
+        for ranges in [[], [(1, 2)]]:
+            _, aligned = synchronized_windows(Mock(return_value=(ranges, [], False, None)), grid, 10)
+            with self.assertRaisesRegex(ValueError, "empty synchronized"):
+                aligned([], 30, 30)
+
     def test_fetch_never_replaces_unrelated_pointer(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -136,6 +192,40 @@ class Vision(unittest.TestCase):
         worker.finish(db, "a", third, {"error": "timeout"})
         self.assertIsNone(worker.claim(db, "a", 1e13, 1))
         self.assertTrue(worker.claim(db, "b", 0, 1))
+
+    def test_cascade_has_its_own_cached_jobs(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        worker.setup(db)
+        db.execute("CREATE TABLE workspace(id INTEGER, snapshot TEXT)")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            video = root / "game.mp4"
+            video.write_bytes(b"video")
+            (root / "config.yaml").write_text("test")
+            state = dict(matches=[dict(match_key="game", alliances={})],
+                         inputs=[dict(status="queued", matches=["game"], path=str(video),
+                                      sha256=models.sha256(video), fps=30)])
+            with patch("synoptic.worker.subprocess.run") as launch, \
+                    patch("synoptic.worker.normalize", return_value={}) as normalize:
+                for mode in (None, root, root, None):
+                    worker.process(db, root, state, (root, root), 60, cascade_root=mode)
+                self.assertEqual(launch.call_count, 2)
+                self.assertNotIn("--cascade", launch.call_args_list[0].args[0])
+                cmd = launch.call_args_list[1].args[0]
+                self.assertEqual(cmd[cmd.index("--cascade") + 1], str(root))
+                self.assertEqual(normalize.call_args.args[0]["cascade"], cascade.profile())
+                self.assertNotIn("cascade", normalize.call_args_list[0].args[0])
+                self.assertNotIn("--v2-planning", cmd)
+                for planning in (True, True, False):
+                    worker.process(db, root, state, (root, root), 60, cascade_root=root,
+                                   v2_planning=planning)
+                self.assertEqual(launch.call_count, 3)
+                self.assertIn("--v2-planning", launch.call_args.args[0])
+                self.assertEqual(normalize.call_args.args[0]["cascade"],
+                                 dict(cascade.profile(), planning="v2"))
+                with self.assertRaisesRegex(ValueError, "requires --cascade"):
+                    worker.process(db, root, state, (root, root), 60, v2_planning=True)
 
     def test_workspace_worker_replay_restart_and_timeout(self):
         try:

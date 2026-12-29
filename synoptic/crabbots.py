@@ -7,14 +7,30 @@ import os
 import subprocess
 import sys
 import time
-from dataclasses import replace
+from contextlib import nullcontext
+from dataclasses import asdict, replace
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from . import cascade
 from .clock import refine
-from .contract import require
+from .contract import number, require
 from .models import CRABBOTS, CRABBOTS_REV, sha256, verify
+
+
+def tracking_grid(frames, fps, process_fps, frame_count):
+    """Use decoded track frames, not the sparse countdown OCR cadence."""
+    fps, process_fps = number(fps), number(process_fps)
+    require(fps > 0 and process_fps > 0, "invalid tracking rate")
+    step = max(1, round(fps / process_fps))
+    indices = set(frames)
+    require(all(type(i) is int for i in indices), "invalid source frame")
+    indices = sorted(indices)
+    require(len(indices) >= 2 and 0 <= indices[0] < indices[-1] < frame_count
+            and all(b - a == step for a, b in zip(indices, indices[1:])),
+            "irregular Crabbots source frames")
+    return dict(first=indices[0], step=step, fps=fps, frame_count=frame_count)
 
 
 def link_models(src, dst):
@@ -24,7 +40,9 @@ def link_models(src, dst):
         dst.symlink_to(src, target_is_directory=True)
 
 
-def run(root, data, request, out, fast=False, export_clock=False):
+def run(root, data, request, out, fast=False, export_clock=False, cascade_root=None,
+        v2_planning=False):
+    require(not v2_planning or cascade_root, "--v2-planning requires --cascade")
     start = time.monotonic()
     video = Path(request["path"])
     require(sha256(video) == request["sha256"], "recording changed")
@@ -50,6 +68,12 @@ def run(root, data, request, out, fast=False, export_clock=False):
     config = root / "config.yaml"
     args = SimpleNamespace(config=config)
     cfg = load_config(config)
+    if v2_planning:
+        require(cfg.tracking.association == "offline", "v2 planning requires offline tracking")
+    if cascade_root:
+        # Crabbots only calls the appearance factory for an installed checkpoint.
+        require(cfg.identity.ocr_model == "v6" and cfg.identity.appearance_model == "v2",
+                "--cascade requires the Crabbots v6 and v2 configuration")
     cfg = replace(cfg, paths=replace(cfg.paths, data=scratch, runs=out))
     if fast:
         cfg = replace(cfg, ingest=replace(cfg.ingest, process_fps=10),
@@ -91,14 +115,20 @@ def run(root, data, request, out, fast=False, export_clock=False):
             value = timer.read(frame.image, season.overlay_timer_rois)
             if value is not None:
                 samples.append((round(frame.t_s * frames.fps), int(value)))
-        (out / "clock_samples.json").write_text(json.dumps(
-            dict(sha256=request["sha256"], samples=samples)))
     print(json.dumps(fit), flush=True)
     # The upstream scalar override forces a fixed pause. Inject the complete
     # clock only in this isolated worker, leaving the checkout unchanged.
-    with patch.object(pipeline, "match_clock", return_value=aligned):
+    models = cascade.install(pipeline, cascade_root, v2_planning) if cascade_root else nullcontext()
+    with patch.object(pipeline, "match_clock", return_value=aligned), models as metrics:
         meta = pipeline.run_match(cfg, season, field, roster, video, out, render=False)
     require(meta["space"] == "field", "no field projection")
+    if export_clock:
+        import pyarrow.parquet as pq
+        tracks = pq.read_table(out / "tracks.parquet", columns=["frame"])
+        grid = tracking_grid(tracks["frame"].to_pylist(), reader.fps,
+                             meta["fps"], reader.n_frames)
+        (out / "clock_samples.json").write_text(json.dumps(
+            dict(sha256=request["sha256"], samples=samples, tracking_grid=grid)))
     torch.cuda.synchronize()
     result = dict(match_key=key, sha256=request["sha256"], revision=CRABBOTS_REV,
                   fps=reader.fps, frame_count=reader.n_frames,
@@ -109,6 +139,8 @@ def run(root, data, request, out, fast=False, export_clock=False):
                   gpu=torch.cuda.get_device_name(), torch=torch.__version__,
                   peak_allocated_bytes=torch.cuda.max_memory_allocated(),
                   seconds=time.monotonic() - start)
+    if metrics is not None:
+        result.update(cascade=cascade.profile(v2_planning), cascade_metrics=asdict(metrics))
     (out / "result.json").write_text(json.dumps(result, indent=2))
 
 
@@ -117,8 +149,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fast", action="store_true")
     parser.add_argument("--export-clock", action="store_true")
+    parser.add_argument("--cascade", type=Path, metavar="PARALLAX",
+                        help="use Parallax S1 with Crabbots v6 fallback and S4 appearance")
+    parser.add_argument("--v2-planning", action="store_true",
+                        help="use Crabbots v2 for planning and reserve S4 for identity with --cascade")
     for name in ("root", "data", "request", "out"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
     run(args.root.resolve(), args.data.resolve(), json.loads(args.request.read_text()),
-        args.out.resolve(), args.fast, args.export_clock)
+        args.out.resolve(), args.fast, args.export_clock, args.cascade and args.cascade.resolve(),
+        args.v2_planning)

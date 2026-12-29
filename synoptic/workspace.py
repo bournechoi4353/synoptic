@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import re
 import sqlite3
 import sys
@@ -178,7 +179,12 @@ def run(args):
                 time.sleep(args.watch)
                 continue
         if args.worker:
-            worker.process(db, root, state, args.worker, args.timeout, args.fast)
+            worker.process(db, root, state, args.worker, args.timeout, args.fast,
+                           getattr(args, "cascade", None), getattr(args, "v2_planning", False),
+                           getattr(args, "corner_fill", False), getattr(args, "gap_only", False),
+                           getattr(args, "min_gap_s", .5), getattr(args, "event_calibration", False),
+                           getattr(args, "recovery", False), getattr(args, "recovery_cache", None),
+                           getattr(args, "s4_crossings", False))
         worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         insights = strategy.build(root, state)
@@ -218,11 +224,48 @@ def main():
     parser.add_argument("--scan", action="store_true")
     parser.add_argument("--watch", type=int, metavar="SECONDS")
     parser.add_argument("--worker", type=Path, nargs=2, metavar=("CRABBOTS", "DATA"))
+    parser.add_argument("--cascade", type=Path, metavar="PARALLAX",
+                        help="use S1 with v6 fallback and S4 appearance in the GPU worker")
+    parser.add_argument("--v2-planning", action="store_true",
+                        help="use Crabbots v2 for planning and S4 for identity with --cascade")
+    corners = parser.add_mutually_exclusive_group()
+    corners.add_argument("--corner-fill", action="store_true",
+                         help="fill gaps with synchronized Parallax corner observations")
+    corners.add_argument("--gap-only", action="store_true",
+                         help="run Parallax corner detectors only during gaps in Synoptic tracks")
+    parser.add_argument("--min-gap-s", type=float, default=.5,
+                        help="minimum time between bounding main observations with --gap-only (default 0.5)")
+    parser.add_argument("--event-calibration", action="store_true",
+                        help="validate and reuse corner geometry within this event workspace")
+    parser.add_argument("--recovery", action="store_true",
+                        help="use Parallax long-gap tracks and recheck bumpers at teammate crossings")
+    parser.add_argument("--recovery-cache", type=Path,
+                        help="reuse previous Parallax exports under DIRECTORY/MATCH_KEY/")
+    parser.add_argument("--s4-crossings", action="store_true",
+                        help="match S4 appearance over teammate crossing sequences with --recovery")
     parser.add_argument("--parallax-run", type=Path, action="append",
                         help="completed Parallax run with floor_fuel.json.gz; repeat per match")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--fast", action="store_true", help="experimental 10 fps, no detector TTA")
     args = parser.parse_args()
+    if args.cascade and not args.worker:
+        parser.error("--cascade requires --worker CRABBOTS DATA")
+    if args.v2_planning and not args.cascade:
+        parser.error("--v2-planning requires --cascade")
+    if args.corner_fill and not args.cascade:
+        parser.error("--corner-fill requires --cascade PARALLAX")
+    if args.gap_only and not args.cascade:
+        parser.error("--gap-only requires --cascade PARALLAX")
+    if args.recovery and not args.gap_only:
+        parser.error("--recovery requires --gap-only")
+    if args.recovery_cache and not args.recovery:
+        parser.error("--recovery-cache requires --recovery")
+    if args.s4_crossings and not args.recovery:
+        parser.error("--s4-crossings requires --recovery")
+    if not math.isfinite(args.min_gap_s) or args.min_gap_s < .5:
+        parser.error("--min-gap-s must be at least 0.5 seconds")
+    if not args.gap_only and (args.min_gap_s != .5 or args.event_calibration):
+        parser.error("--min-gap-s and --event-calibration require --gap-only")
     if args.timeout <= 0:
         parser.error("timeout must be positive")
     if args.watch is not None and args.watch < 1:

@@ -27,6 +27,11 @@ def refine(samples, rough):
     split = (rough.auto_start_s + auto + rough.teleop_start_s) / 2
     first = fit_start([s for s in samples if s[0] < split], auto)
     second = fit_start([s for s in samples if s[0] >= split], rough.teleop_s)
+    # A 10 Hz transition midpoint can precede frame zero by half a tick
+    # when the recording begins exactly at the start of autonomous.
+    if -0.050001 <= first["start_s"] < 0:
+        first["unclipped_start_s"] = first["start_s"]
+        first["start_s"] = 0.0
     require(0 <= first["start_s"] <= second["start_s"] - auto
             and abs(first["start_s"] - rough.auto_start_s) < 3
             and abs(second["start_s"] - rough.teleop_start_s) < 3,

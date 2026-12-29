@@ -4,14 +4,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
 import uuid
 
+from . import cascade
 from .contract import number, require
 from .fusion import fuse, normalize
-from .models import CRABBOTS, CRABBOTS_REV, sha256
+from .models import CRABBOTS, CRABBOTS_REV, PARALLAX, PARALLAX_REV, sha256
 
 
 def identifier(value):
@@ -65,12 +67,45 @@ def finish(db, key, token, details):
                    (json.dumps(details), time.time() + 30, "error" not in details, key, token))
 
 
-def process(db, root, state, runtime, timeout, fast=False):
+def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2_planning=False,
+            corner_fill=False, gap_only=False, min_gap_s=.5, event_calibration=False,
+            recovery=False, recovery_cache=None, s4_crossings=False):
+    require(not v2_planning or cascade_root, "--v2-planning requires --cascade")
+    require(not corner_fill or cascade_root, "--corner-fill requires --cascade")
+    require(not gap_only or cascade_root, "--gap-only requires --cascade")
+    require(not (gap_only and corner_fill), "choose one corner mode")
+    require(not recovery or gap_only, "--recovery requires --gap-only")
+    require(not recovery_cache or recovery, "--recovery-cache requires --recovery")
+    require(not s4_crossings or recovery, "--s4-crossings requires --recovery")
+    min_gap_s = number(min_gap_s)
+    require(min_gap_s >= .5, "minimum gap must be at least 0.5 s")
+    require(gap_only or (min_gap_s == .5 and not event_calibration),
+            "gap settings require --gap-only")
     code, data = runtime
     version = identifier([CRABBOTS_REV, CRABBOTS, fast, sha256(code / "config.yaml"),
                           sha256(Path(__file__).with_name("clock.py")),
                           sha256(Path(__file__).with_name("fusion.py")),
                           sha256(Path(__file__).with_name("crabbots.py"))])
+    if cascade_root:
+        version = identifier([version, cascade.profile(v2_planning), sha256(Path(cascade.__file__))])
+    if corner_fill or gap_only:
+        version = identifier([version, PARALLAX_REV, PARALLAX,
+                              sha256(Path(__file__).with_name("parallax.py")),
+                              sha256(Path(__file__).with_name("corners.py")),
+                              sha256(Path(__file__).with_name("adapters.py"))])
+    if gap_only:
+        version = identifier([version, "gap_only", min_gap_s, event_calibration,
+                              sha256(Path(__file__).with_name("gap_detector.py")),
+                              sha256(Path(__file__).with_name("event_calibration.py"))])
+    if recovery:
+        cached = ([(path.relative_to(recovery_cache).as_posix(), sha256(path))
+                   for path in sorted(recovery_cache.glob("*/*.json"))
+                   if path.name in ("result.json", "match.json")] if recovery_cache else None)
+        version = identifier([version, "recovery", cached,
+                              sha256(Path(__file__).with_name("recovery.py")),
+                              sha256(Path(__file__).with_name("recheck.py"))])
+    if s4_crossings:
+        version = identifier([version, "s4_crossings", sha256(Path(__file__).with_name("crossings.py"))])
     with db:
         db.execute("UPDATE workspace SET snapshot=json_set(snapshot,'$.pipeline',?) WHERE id=1",
                    (version,))
@@ -83,13 +118,53 @@ def process(db, root, state, runtime, timeout, fast=False):
         out = root / relative
         try:
             out.mkdir(parents=True)
+            if cascade_root:
+                request["cascade"] = cascade.profile(v2_planning)
+            if corner_fill:
+                request["corner_fill"] = True
+            if gap_only:
+                request["gap_only"] = True
+                request["min_gap_s"] = min_gap_s
+                request["event_calibration"] = event_calibration
+            if recovery:
+                request.update(recovery=True, recovery_cached=bool(recovery_cache))
+                if s4_crossings:
+                    request["s4_crossings"] = True
+                if recovery_cache:
+                    source = recovery_cache / request["match"]["match_key"]
+                    require(source.resolve().parent == recovery_cache.resolve(), "invalid cache path")
+                    (out / "parallax").mkdir()
+                    for name in ("result.json", "match.json"):
+                        shutil.copyfile(source / name, out / "parallax" / name)
             path = out / "request.json"
             path.write_text(json.dumps(request))
             with (out / "worker.log").open("wb") as log:
+                deadline = time.monotonic() + timeout
                 subprocess.run([sys.executable, "-m", "synoptic.crabbots", str(code), str(data),
+                                *(["--cascade", str(cascade_root)] if cascade_root else []),
+                                *(["--v2-planning"] if v2_planning else []),
+                                *(["--export-clock"] if corner_fill or (recovery and not recovery_cache) else []),
                                 *(["--fast"] if fast else []), str(path), str(out)],
                                stdout=log, stderr=subprocess.STDOUT,
                                timeout=timeout, check=True)
+                def stage(*command):
+                    subprocess.run([sys.executable, "-m", *command],
+                                   env=dict(os.environ, HF_HUB_OFFLINE="1"), stdout=log,
+                                   stderr=subprocess.STDOUT, check=True,
+                                   timeout=max(0, deadline - time.monotonic()))
+
+                if corner_fill or (recovery and not recovery_cache):
+                    stage("synoptic.parallax", str(cascade_root), str(path), str(out / "parallax"),
+                          "--clock", str(out / "clock_samples.json"),
+                          "--easyocr", str(data / ".cache" / "easyocr"))
+                if gap_only:
+                    command = ["synoptic.gap_detector", str(cascade_root), str(path), str(out)]
+                    if event_calibration:
+                        command.extend(["--calibration-cache", str(root / "event_calibrations")])
+                    stage(*command)
+                if recovery:
+                    stage("synoptic.recheck", str(path), str(out), str(code), str(data),
+                          str(cascade_root))
             details = normalize(request, out)
             require(sha256(Path(request["path"])) == request["sha256"], "source changed")
         except Exception as exc:
