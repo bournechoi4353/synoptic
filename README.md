@@ -32,7 +32,75 @@ MP4, MOV, MKV, M4V or WebM files directly in the configured directory with the e
 match key as a delimited token, e.g. `2026cur_qm8-main.mp4`. Different views can queue
 separately. Identical bytes share one SHA-256 job; conflicting match keys hold that
 input out of the queue. Missing jobs remain recorded as unavailable. This checks stream
-metadata, not full decoding or calibration. No worker runs until Phase 7.
+metadata, not full decoding or calibration. No inference runs without `--worker`.
+
+### Experimental GPU worker
+
+Use a CUDA-enabled Crabbots environment with PyArrow and `ffprobe` on PATH.
+Point `CRABBOTS` to checkout `903736e358d844af94cfd503fc7ede677021e43b` and
+`DATA` to its data directory with `models/` and populated `.cache/`. The model
+hashes are checked, but checkout revisions are not automatically verified.
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --watch 10 --timeout 3600
+```
+
+Each scan attempts one recording. The default inference timeout is 1800 seconds.
+The example allows an hour because the full Curie QM8 run exceeded 30 minutes
+on a shared RTX 5080. Check progress in the worker log before choosing a limit.
+Failures get up to three attempts per recording, roster and pipeline version.
+See `event.json` for analysis status and `runs/<analysis>/<attempt>/worker.log`
+for errors. The HTML replay uses observed, calibrated positions at 10 Hz.
+Separate recordings are aligned by estimated match clocks, not by splitting
+composite broadcasts. Confidence and association thresholds are provisional.
+The worker fits autonomous and teleop starts separately from countdown transitions
+and rejects insufficient clock evidence. `--fast` selects an experimental 10 fps
+profile without detector augmentation; its cached results are separate.
+
+To verify both sets of checkpoints, run `python -m synoptic.models DATA/models PARALLAX`
+with a Parallax checkout at `b61fe30a02f2fde8a9a978e82875128d78450127`.
+`--fetch-parallax` downloads missing files and resolves matching Git LFS pointers
+after checking each downloaded hash, including the field landmark model.
+The worker runs Crabbots only. This is not a paired inference benchmark.
+
+For an experimental local Parallax run, use a dedicated clean Parallax checkout
+and its CUDA environment (including `timm`, plus `portalocker` on Windows). From Synoptic run
+`python -m synoptic.parallax PARALLAX REQUEST OUTPUT` with the matching worker
+`request.json` and a new output directory. Calibration versions are isolated in
+the output directory; replay data lives in the checkout. It retries failed cameras on
+alternate windows and tries a joint lens for rejected corners without lowering
+validation thresholds. Inspect `calibration.json` and `result.json`; only use
+a successfully exported `match.json` with the offline evaluator below.
+
+To share countdown evidence and use local EasyOCR instead of Tesseract:
+
+```sh
+python -m synoptic.crabbots CRABBOTS DATA REQUEST CRAB_OUTPUT --export-clock
+python -m synoptic.parallax PARALLAX REQUEST OUTPUT --clock CRAB_OUTPUT/clock_samples.json --easyocr DATA/.cache/easyocr
+```
+
+The countdown file contains only OCR reads tied to the source hash. A completed
+tracking job alone does not establish a successful whole-match solve or export.
+
+### QM8 development check
+
+Fresh 2026cur_qm8 runs, scored on the same 7,483 offline reference samples
+by original video frame. Counts include estimates except in the measured
+column. Wrong means a different team was within the 1 m gate, not swap duration.
+
+| Run | Job time | Correct ≤1 m | Correct ≤0.5 m | Measured correct ≤1 m | Wrong ≤1 m |
+|---|---:|---:|---:|---:|---:|
+| Crabbots 10 fps, TTA off | 13:23 | 6784 | 5291 | 5777 | 72 |
+| Parallax main | 17:55 | 5352 | 3263 | 4647 | 430 |
+| Parallax main + both corners | 21:06 | 6176 | 4125 | 5127 | 329 |
+
+Parallax reused automatic calibrations and OCR samples prepared separately;
+these timings exclude that preparation. Both runs used S4 and the local student
+reader with EasyOCR. The optional live Qwen reader could not load. Corner
+landmark solves passed independent validation (left median 0.030 m, right
+0.042 m). GPU contention varied. These are development measurements, not
+unseen-event acceptance results. The original Crabbots profile remains the
+default (92.32% within 1 m on this fixture versus 90.66% for `--fast`).
 
 ## Run the offline Phase 1 integration check
 

@@ -19,8 +19,10 @@ def rows(path):
             yield from csv.DictReader(stream)
 
 
-def crabbots(match, path):
+def crabbots(match, path, *, calibrated_only=False):
     for row in rows(path):
+        if calibrated_only and str(row["calibrated"]).lower() not in ("true", "1"):
+            continue
         frame = integer(row["frame"])
         require(abs(number(row["video_t_s"]) - frame / match["video"]["fps"]) < 0.001,
                 "Crabbots video time mismatch")

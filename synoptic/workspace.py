@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .contract import require
 from .intake import discover
+from . import worker
 
 
 COLORS = ("red", "blue")
@@ -92,6 +93,7 @@ def refresh(db, source, folder, old):
                 if team is not None:
                     teams.setdefault(str(team), []).append(match["match_key"])
     state = dict(event_key=event, source=str(source), folder=str(folder) if folder else None,
+                 pipeline=old.get("pipeline"),
                  matches=matches, teams=teams, inputs=inputs, refreshed=refreshed,
                  scanned=datetime.now(timezone.utc).isoformat(), warning=warning)
     with db:
@@ -116,11 +118,15 @@ def dashboard(state):
             cells.append(show(match["scores"][color]))
         cells.extend([", ".join(show(v["type"] + ":" + v["key"]) for v in match["videos"]),
                       match["footage"]])
+        analysis = ", ".join(v["status"] for v in match.get("analyses", {}).values())
+        if match.get("report"):
+            analysis += f' <a href="{escape(match["report"])}">Replay</a>'
+        cells.append(analysis or "—")
         return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
 
     rows = {m["match_key"]: row(m) for m in state["matches"]}
     header = ("<table><thead><tr><th>Match<th>Red<th>Score<th>Blue<th>Score"
-              "<th>References<th>Recording</tr></thead><tbody>")
+              "<th>References<th>Intake<th>Analysis</tr></thead><tbody>")
     end = "</tbody></table>"
     teams = "".join(f"<details><summary>Team {team}</summary>{header}"
                     + "".join(rows[key] for key in state["teams"][team]) + end + "</details>"
@@ -131,7 +137,7 @@ tr:nth-child(odd){{background:#edf4fc}}summary{{cursor:pointer;padding:.4em}}</s
 <h1>Synoptic · {show(state['event_key'])}</h1>
 Schedule: {state['refreshed']} · Scan: {state['scanned']}
 <p>{show(state['warning'] or '')}</p>
-<p>— = unknown. Queued recordings have not been analyzed.</p>
+<p>— = unknown. Intake and analysis are separate.</p>
 {header}{''.join(rows.values())}{end}<h2>Team schedules</h2>{teams}"""
 
 
@@ -145,13 +151,14 @@ def run(args):
         CREATE TABLE IF NOT EXISTS jobs(sha256 TEXT PRIMARY KEY, match_key TEXT NOT NULL,
                                         path TEXT NOT NULL, status TEXT NOT NULL);
     """)
+    worker.setup(db)
     row = db.execute("SELECT snapshot FROM workspace WHERE id=1").fetchone()
     state = json.loads(row[0]) if row else {}
     require(state or args.schedule, "first run requires --schedule")
     source = args.schedule.resolve() if args.schedule else Path(state["source"])
     folder = args.recordings.resolve() if args.recordings else (
         Path(state["folder"]) if state.get("folder") else None)
-    scanning = bool(args.scan or args.watch or args.schedule or args.recordings)
+    scanning = bool(args.scan or args.watch or args.schedule or args.recordings or args.worker)
     while True:
         if scanning:
             try:
@@ -162,6 +169,9 @@ def run(args):
                 print(exc, file=sys.stderr)
                 time.sleep(args.watch)
                 continue
+        if args.worker:
+            worker.process(db, root, state, args.worker, args.timeout, args.fast)
+        worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         for name, content in [("event.json", json.dumps(state, indent=2)),
                               ("index.html", dashboard(state))]:
@@ -183,7 +193,12 @@ def main():
     parser.add_argument("--recordings", type=Path)
     parser.add_argument("--scan", action="store_true")
     parser.add_argument("--watch", type=int, metavar="SECONDS")
+    parser.add_argument("--worker", type=Path, nargs=2, metavar=("CRABBOTS", "DATA"))
+    parser.add_argument("--timeout", type=int, default=1800)
+    parser.add_argument("--fast", action="store_true", help="experimental 10 fps, no detector TTA")
     args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("timeout must be positive")
     if args.watch is not None and args.watch < 1:
         parser.error("watch interval must be positive")
     try:

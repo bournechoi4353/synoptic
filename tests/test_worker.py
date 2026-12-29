@@ -1,0 +1,204 @@
+import json
+from pathlib import Path
+from types import SimpleNamespace
+from dataclasses import make_dataclass
+from unittest.mock import Mock
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from synoptic import models, worker, workspace
+from synoptic.fusion import fuse
+from synoptic.clock import refine
+from synoptic.parallax import calibrate, clock_reads, export_replay
+
+
+class Vision(unittest.TestCase):
+    def test_fetch_never_replaces_unrelated_pointer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / models.KEYPOINT_MODEL
+            path.parent.mkdir(parents=True)
+            pointer = (b"version https://git-lfs.github.com/spec/v1\n"
+                       b"oid sha256:" + b"0" * 64 + b"\nsize 123\n")
+            path.write_bytes(pointer)
+            with self.assertRaisesRegex(ValueError, "checkpoint hash mismatch"):
+                models.verify(root, {models.KEYPOINT_MODEL: models.PARALLAX[models.KEYPOINT_MODEL]},
+                              fetch=True)
+            self.assertEqual(path.read_bytes(), pointer)
+
+    def test_countdown_refinement(self):
+        rough = SimpleNamespace(auto_start_s=6.5, teleop_start_s=31.5,
+                                auto_s=20, teleop_s=140)
+        def ticks(start, duration):
+            return [(start + i + dt, duration - i - int(dt > 1))
+                    for i in range(12) for dt in (.95, 1.05)]
+        first = ticks(6.2, 20)
+        first[5] = (first[5][0], None)
+        fit = refine(first + ticks(30.3, 140), rough)
+        self.assertAlmostEqual(fit["auto"]["start_s"], 6.2)
+        self.assertAlmostEqual(fit["teleop"]["start_s"], 30.3)
+        for second in ([], ticks(25, 140), ticks(40, 140)):
+            with self.assertRaises(ValueError):
+                refine(first + second, rough)
+
+    def test_corner_retry_and_fallback(self):
+        app = Mock()
+        cfg = make_dataclass("Config", ["window", "jev_verify", "median_frames", "min_tags"])
+        app._auto_calib_cfg.return_value = cfg((18., 180.), True, 31, 3)
+        app.field_store.load_versions.return_value = []
+        app._auto_calib_layout.return_value = {
+            cam: SimpleNamespace(crop=(0, 0, 10, 10), masks=())
+            for cam in ("main", "corner_left", "corner_right")}
+        ready = SimpleNamespace(record={"status": "ready"}, calibration="pose")
+        failed = SimpleNamespace(record={"status": "failed"}, calibration="invalid")
+        solver = app.auto_calibrate
+        solver.run_camera.side_effect = [ready, failed, failed, failed, failed, failed]
+        solver.run_joint.return_value = {"corner_left": ready, "corner_right": failed}
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(calibrate(app, "video", "2026cur_qm8", Path(tmp)),
+                             ["corner_left", "main"])
+            self.assertEqual(app.field_store.save_version.call_count, 2)
+            self.assertEqual(solver.run_camera.call_count, 6)
+            self.assertEqual(solver.run_camera.call_args.kwargs["cfg"].min_tags, 6)
+            solver.run_camera.side_effect = [failed] * 12
+            with self.assertRaisesRegex(ValueError, "main calibration"):
+                calibrate(app, "video", "2026cur_qm8", Path(tmp))
+            self.assertEqual(app.field_store.save_version.call_count, 2)
+
+    def test_clock_replay_binding(self):
+        data = dict(sha256="video", samples=[[1, 1], [2, None], [3, 0]])
+        self.assertEqual(clock_reads(data, "video"), [(1, 1), (3, 0)])
+        with self.assertRaisesRegex(ValueError, "recording mismatch"):
+            clock_reads(data, "other")
+        for samples in ([], [[1, None]], [[0, 181]], [[2, 20], [1, 19]]):
+            with self.assertRaises(ValueError):
+                clock_reads(dict(data, samples=samples), "video")
+
+    def test_export_requires_own_complete_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "id"
+            directory.mkdir()
+            video = directory / "video"
+            video.write_bytes(b"video")
+            app = SimpleNamespace(REPLAYS_DIR=directory.parent)
+            match = dict(match_key="2026cur_qm8", alliances={"blue": [123]})
+            request = dict(match=match, path=str(video), sha256=models.sha256(video))
+            api = Mock()
+            api.loader.build_match.return_value = (SimpleNamespace(), None)
+            api._match_sync.return_value = {"match": dict(match, timeline={"video": {}},
+                                                       robots=[dict(path=dict(frame=[42]))])}
+            summary = dict(whole_match={"status": "complete"}, path_source="whole_match")
+            meta = directory / "meta.json"
+            meta.write_text(json.dumps(dict(summary=summary)))
+            with self.assertRaisesRegex(ValueError, "periods"):
+                export_replay(app, api, request, "id")
+            summary["periods"] = [dict(label=p) for p in ("auto", "teleop")]
+            meta.write_text(json.dumps(dict(summary=summary)))
+            row = export_replay(app, api, request, "id")["match"]
+            self.assertIn("fingerprint", row["timeline"]["video"])
+            self.assertEqual(api.loader.build_match.call_args.args[2]["id"], "id")
+            summary["whole_match"]["status"] = "failed"
+            meta.write_text(json.dumps(dict(summary=summary)))
+            with self.assertRaisesRegex(ValueError, "solution"):
+                export_replay(app, api, request, "id")
+
+    def test_fusion_conflicts_and_gaps(self):
+        p = dict(frame=1, t=.11, x_m=1, y_m=1, track="1", team=1, alliance="red",
+                 identity_confidence=.9, source="observed")
+        for other, expected in [(1, 1), (2, None)]:
+            samples = list(fuse({"a": [p, dict(p, source="held", t=.4)],
+                                 "b": [dict(p, x_m=1.2, team=other)]}))
+            self.assertEqual(len(samples), 1)
+            robot, = samples[0]["robots"]
+            self.assertEqual(robot["team"], expected)
+            self.assertEqual(len(robot["evidence"]), 2)
+        robots = next(fuse({"a": [p, dict(p, x_m=7, track="2")]}))["robots"]
+        self.assertEqual([r["team"] for r in robots], [None, None])
+        recovered = next(fuse({"main": [], "corner": [dict(p, identity_confidence=.4)]}))
+        self.assertIsNone(recovered["robots"][0]["team"])
+
+    def test_expired_lease_and_retry_limit(self):
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        worker.setup(db)
+        first = worker.claim(db, "a", 0, 1)
+        self.assertIsNone(worker.claim(db, "a", 2, 1))
+        second = worker.claim(db, "a", 302, 1)
+        self.assertTrue(second)
+        worker.finish(db, "a", first, {})
+        worker.finish(db, "a", second, {"error": "timeout"})
+        third = worker.claim(db, "a", 1e12, 1)
+        self.assertTrue(third)
+        worker.finish(db, "a", third, {"error": "timeout"})
+        self.assertIsNone(worker.claim(db, "a", 1e13, 1))
+        self.assertTrue(worker.claim(db, "b", 0, 1))
+
+    def test_workspace_worker_replay_restart_and_timeout(self):
+        try:
+            import pyarrow as pa
+            import pyarrow.parquet as pq
+        except ImportError:
+            self.skipTest("requires pyarrow")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "config.yaml").write_text("test")
+            video = root / "2026cur_qm8.mp4"
+            video.write_bytes(b"video")
+            digest = models.sha256(video)
+            models.verify(root, {video.name: digest})
+            with self.assertRaises(ValueError):
+                models.verify(root, {video.name: "wrong"})
+
+            def runner(cmd, **kwargs):
+                out = Path(cmd[-1])
+                result = dict(match_key=video.stem, sha256=digest, models=models.CRABBOTS,
+                              revision=models.CRABBOTS_REV, calibrated_frac=.95, landmarks=20,
+                              calibration_rms_px=2, field_m=[16, 8], seconds=42, fps=60,
+                              peak_allocated_bytes=123, frame_count=12870,
+                              clock=dict(auto_start_s=6, teleop_start_s=30, auto_s=20, teleop_s=140))
+                (out / "result.json").write_text(json.dumps(result))
+                rows = [dict(frame=f, video_t_s=f/60, match_time_s=0, track_id=1,
+                             team=6497, alliance="red", x_m=1., y_m=2., calibrated=f!=363,
+                             is_coasting=f==362, identity_confidence=.93)
+                        for f in (0, 360, 362, 363)]
+                rows.append(dict(rows[1], track_id=2, team=2724, calibrated=False))
+                pq.write_table(pa.Table.from_pylist(rows), out / "tracks.parquet")
+
+            def match():
+                return json.loads((root / "event.json").read_text())["matches"][0]
+
+            args = ["workspace", str(root), "--schedule", "matches/2026cur_qm8.json",
+                    "--recordings", str(root), "--worker", str(root), str(root)]
+            with patch("sys.argv", args), patch("synoptic.intake.inspect_video",
+                    return_value=dict(sha256=digest, fps=60)), patch(
+                    "synoptic.worker.subprocess") as process:
+                run = process.run
+                run.side_effect = runner
+                self.assertEqual(workspace.main(), 0)
+                self.assertEqual(workspace.main(), 0)
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(match()["analyses"][digest]["observations"], 1)
+                report = root / match()["report"]
+                self.assertTrue(report.exists())
+                self.assertEqual(json.loads(report.with_name("paths.json").read_text())["named"], 1)
+                (root / "config.yaml").write_text("changed")
+                run.side_effect = subprocess.TimeoutExpired("worker", 5)
+                workspace.main()
+                self.assertEqual(match()["analyses"][digest]["status"], "retry")
+                self.assertNotIn("report", match())
+
+                def bad_calibration(cmd, **kwargs):
+                    runner(cmd, **kwargs)
+                    path = Path(cmd[-1]) / "result.json"
+                    result = json.loads(path.read_text())
+                    result["calibrated_frac"] = .1
+                    path.write_text(json.dumps(result))
+
+                (root / "config.yaml").write_text("bad calibration")
+                run.side_effect = bad_calibration
+                workspace.main()
+                self.assertIn("calibration gate", match()["analyses"][digest]["error"])
+                self.assertNotIn("report", match())

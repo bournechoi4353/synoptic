@@ -1,0 +1,124 @@
+"""Run the external Crabbots pipeline in an isolated process, without event labels."""
+
+import argparse
+import json
+import logging
+import os
+import subprocess
+import sys
+import time
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from .clock import refine
+from .contract import require
+from .models import CRABBOTS, CRABBOTS_REV, sha256, verify
+
+
+def link_models(src, dst):
+    if os.name == "nt":
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(dst), str(src)], check=True)
+    else:
+        dst.symlink_to(src, target_is_directory=True)
+
+
+def run(root, data, request, out, fast=False, export_clock=False):
+    start = time.monotonic()
+    video = Path(request["path"])
+    require(sha256(video) == request["sha256"], "recording changed")
+    verify(data / "models", CRABBOTS)
+    out.mkdir(parents=True, exist_ok=True)
+    scratch = out / "data"
+    scratch.mkdir()
+    link_models(data / "models", scratch / "models")
+    link_models(data / ".cache", scratch / ".cache")
+    sys.path.insert(0, str(root))
+    from frctrack import env
+    env.setup(scratch)
+    from frctrack.__main__ import _field, _keypoint_fields, _seasons
+    from frctrack.calibration.keypoints import calibrate_video, keypoint_names
+    from frctrack.calibration.reference import save_reference
+    from frctrack.config import load_config
+    from frctrack.identity.schedule import MatchSchedule
+    from frctrack.ingest.video import VideoReader
+    from frctrack import run as pipeline
+    import torch
+    from ultralytics import YOLO
+
+    config = root / "config.yaml"
+    args = SimpleNamespace(config=config)
+    cfg = load_config(config)
+    cfg = replace(cfg, paths=replace(cfg.paths, data=scratch, runs=out))
+    if fast:
+        cfg = replace(cfg, ingest=replace(cfg.ingest, process_fps=10),
+                      detection=replace(cfg.detection, tta=False))
+    match = request["match"]
+    key = match["match_key"]
+    year = int(key[:4])
+    field = _field(args, year)
+    season = _seasons(args)[year]
+    roster = MatchSchedule(key, *(tuple(n for n in match["alliances"][c] if n)
+                                  for c in ("red", "blue")))
+    require(len(roster.red) == len(roster.blue) == 3, "incomplete roster")
+    torch.cuda.reset_peak_memory_stats()
+    reader = VideoReader(video)
+    model = YOLO(str(data / "models/keypoints/v3b/best.pt"))
+    found = calibrate_video(model, reader, 60., keypoint_names(_keypoint_fields(args)), field)
+    require(found is not None, "no automatic field calibration")
+    (camera, rms, region, used), image, at = found
+    require(rms <= cfg.calibration.max_reproj_px and len(used) >= 6, "poor calibration")
+    save_reference(scratch, key.split("_")[0], "automatic", image,
+                   {k: v.tolist() for k, v in used.items()}, field.points3d, region,
+                   fitted=(camera, rms))
+    del model
+    print(f"Calibrated at {at}s on {len(used)} landmarks, RMS {rms:.2f}px", flush=True)
+    timer = pipeline.TimerReader(scratch / ".cache" / "easyocr")
+    rough = pipeline.match_clock(cfg, season, video, None, timer)
+    frames = VideoReader(video, 10, t_from=max(0, rough.auto_start_s - 2),
+                         t_to=rough.teleop_start_s + 16)
+    fit = refine([(f.t_s, timer.read(f.image, season.overlay_timer_rois))
+                  for f in frames], rough)
+    aligned = replace(rough, auto_start_s=fit["auto"]["start_s"],
+                      teleop_start_s=fit["teleop"]["start_s"])
+    # Parallax needs evidence of both countdowns through their last ticks.
+    # Save actual reads, not a synthetic countdown based on the fitted starts.
+    if export_clock:
+        frames = VideoReader(video, 3)
+        samples = []
+        for frame in frames:
+            value = timer.read(frame.image, season.overlay_timer_rois)
+            if value is not None:
+                samples.append((round(frame.t_s * frames.fps), int(value)))
+        (out / "clock_samples.json").write_text(json.dumps(
+            dict(sha256=request["sha256"], samples=samples)))
+    print(json.dumps(fit), flush=True)
+    # The upstream scalar override forces a fixed pause. Inject the complete
+    # clock only in this isolated worker, leaving the checkout unchanged.
+    with patch.object(pipeline, "match_clock", return_value=aligned):
+        meta = pipeline.run_match(cfg, season, field, roster, video, out, render=False)
+    require(meta["space"] == "field", "no field projection")
+    torch.cuda.synchronize()
+    result = dict(match_key=key, sha256=request["sha256"], revision=CRABBOTS_REV,
+                  fps=reader.fps, frame_count=reader.n_frames,
+                  clock_fit=fit, process_fps=meta["fps"], detector_tta=meta["detector_tta"],
+                  config_sha256=sha256(config), models=CRABBOTS, clock=meta["clock"],
+                  calibrated_frac=meta["calibrated_frac"], calibration_rms_px=float(rms),
+                  landmarks=len(used), field_m=[field.length, field.width],
+                  gpu=torch.cuda.get_device_name(), torch=torch.__version__,
+                  peak_allocated_bytes=torch.cuda.max_memory_allocated(),
+                  seconds=time.monotonic() - start)
+    (out / "result.json").write_text(json.dumps(result, indent=2))
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--fast", action="store_true")
+    parser.add_argument("--export-clock", action="store_true")
+    for name in ("root", "data", "request", "out"):
+        parser.add_argument(name, type=Path)
+    args = parser.parse_args()
+    run(args.root.resolve(), args.data.resolve(), json.loads(args.request.read_text()),
+        args.out.resolve(), args.fast, args.export_clock)
