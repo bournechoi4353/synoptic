@@ -1,0 +1,87 @@
+# Synoptic
+
+Phase 1 imports two tracking runs for one FRC match and evaluates them against the same human annotations. It works offline with Python 3.10+ and existing exports. It does not run inference. See [the roadmap](plan.md) for later phases.
+
+## Autonomous event workspace (Phases 2–3)
+
+Use a dedicated workspace per event and one writer. Point it at an authorized schedule feed
+and a directory populated by an automatic recorder. Example with the offline match fixture:
+
+```sh
+mkdir -p local/recordings
+python3 -m synoptic.workspace local/cur-event --schedule matches/2026cur_qm8.json \
+  --recordings local/recordings
+python3 -m synoptic.workspace local/cur-event --watch 30
+```
+
+Open `local/cur-event/index.html` locally; reload to see updates. `event.json` contains
+team schedules, official scores, input errors, references and job states. SQLite keeps the
+schedule, source paths and queue. Restart with `--watch 30` to resume polling, `--scan`
+to refresh once, or no flags to rebuild both views offline without touching feeds.
+Single scans return nonzero on schedule or directory failure; the watcher retries.
+
+Use a local TBA event matches JSON array (ordered by scheduled time), a single match
+manifest, or `{"event_key":"2026cur","matches":[...]}` in schedule order. Each local
+match needs `match_key` and `alliances` as in the fixture; optional fields include
+`scores` (red/blue integers), `time` (Unix seconds) and TBA-style `videos` references.
+Publish complete schedule snapshots by atomic replacement. No API calls or downloads
+are made. Missing scores and TBA's -1 remain unknown.
+
+Install `ffprobe` on PATH for footage. Have the recorder atomically publish finalized
+MP4, MOV, MKV, M4V or WebM files directly in the configured directory with the event-qualified
+match key as a delimited token, e.g. `2026cur_qm8-main.mp4`. Different views can queue
+separately. Identical bytes share one SHA-256 job; conflicting match keys hold that
+input out of the queue. Missing jobs remain recorded as unavailable. This checks stream
+metadata, not full decoding or calibration. No worker runs until Phase 7.
+
+## Run the offline Phase 1 integration check
+
+From the repository root, `python3 -m unittest discover -s tests -v` runs synthetic fixtures, including CLI failure paths. CSV and JSON use the standard library. For Crabbots Parquet support and its test, install `pyarrow` in a virtual environment.
+
+For **2026 Curie qualification 8**, provide the Crabbots `tracks.csv` or `tracks.parquet` and the original input video. Keep `run_meta.json` beside the tracks if available. The recorded run used `data/overnight/runs/current/2026cur_qm8` from the team's Windows workspace. Do not substitute a different match or an annotated replay.
+
+The following fetches the public [Parallax showcase match](https://parallax.team2102.org/data/events/2026cur/matches/2026cur_qm8.json) and the five published annotation files into ignored storage. The showcase can change; compare input hashes with the [recorded summary](matches/2026cur_qm8.summary.json).
+
+```sh
+mkdir -p local/cur/truth
+curl -fsSL https://parallax.team2102.org/data/events/2026cur/matches/2026cur_qm8.json -o local/cur/showcase.json
+base=https://raw.githubusercontent.com/Paradox2102/frc-vision-scorer/b61fe30a02f2fde8a9a978e82875128d78450127
+for team in 2637 2724 3128 6497 6773; do
+  curl -fsSL "$base/data/eval/ground_truth/2026cur_qm8/$team.json" -o "local/cur/truth/$team.json"
+done
+python3 -m synoptic matches/2026cur_qm8.json \
+  --crabbots /path/to/tracks.csv \
+  --crabbots-video /path/to/2026cur_qm8.mp4 \
+  --parallax local/cur/showcase.json \
+  --truth local/cur/truth/*.json \
+  --output local/cur/comparison.json
+```
+
+The CLI prints scores and creates a new JSON file containing both normalized runs, input SHA-256 hashes, the match contract, annotated teams and scores. It refuses to overwrite an existing result. Use a new filename per comparison. The checked-in summary replaces the raw `runs` arrays with `point_counts`.
+
+## Contract v1
+
+- **Match:** [manifest](matches/2026cur_qm8.json) with season, event and match IDs, three stations per alliance (`null` for vacant), field dimensions, source video and clock. Local IDs are allowed. Each run keeps its own track IDs; a team number is not a permanent track ID.
+- **Video:** zero-based source frames, never rendered replay frames. The annotation tool's fingerprint is byte length followed by the first 16 hex characters of SHA-1 over the first 4 MiB. It identifies a file, not its authenticity. The Crabbots 720p encode differs from the 1080p annotation video; both correspond to `Pialfz0joK8`, 60 FPS, 12,870 frames. Only explicitly approved same-timeline encodes are accepted. Check frame alignment before adding another; edits, offsets and variable-rate conversions require a separate mapping. The showcase provides only source YouTube ID and FPS, not byte identity.
+- **Clock:** use the manifest's reference timeline, not the pipelines' individual clock estimates. Autonomous frames `[373,1575)` map to `[0,20)` seconds; teleop `[1815,10215)` maps to `[20,160)`. Drop the intermission and out-of-play frames. Preserve upstream time as `source_t` when available.
+- **Geometry:** absolute WPILib meters, origin at the blue drivers' right corner, +x toward red, +y to the blue drivers' left. Do not mirror red paths. `x_m` and `y_m` are positions, not pixels.
+- **Evidence:** `source` distinguishes observed, interpolated, held, coasting and unknown provenance. `team: null` means unnamed. Detector, identity and tracker confidences are separate nullable values. An empty camera list is not proof of an observation. For CSV, non-coasting positions are treated as observed; Parquet `pos_source` provides finer detail.
+- **Parallax:** accepts showcase match v1 or [scouting match/event v3](https://github.com/Paradox2102/frc-vision-scorer/blob/b61fe30a02f2fde8a9a978e82875128d78450127/docs/scouting-export/README.md) with source timeline metadata. Use a full v3 export for camera masks and unidentified tracks. The upstream documentation example truncates paths and is not a benchmark.
+
+## Reading the comparison
+
+The evaluator selects one visible annotation per team and one prediction frame nearest each 100 ms bin center. Within each radius, it maximizes one-to-one position matches, then minimizes total distance without using team identities. Each labeled sample counts once as correct, wrong team, unnamed or missed. Unmatched predictions are not scored as false positives because labels are incomplete. No missing truth is interpolated.
+
+The Windows PC replay produced 7,483 labeled samples for five teams; no annotation file was available for 9066. The showcase contains named paths only, with no per-point camera provenance, so its observed-only score is `null`. The two exports have different coverage and processing histories. These numbers check integration, **not** relative model quality, GPU speed or the latest pipelines. Phase 4 requires fresh, pinned runs with equivalent inputs and settings.
+
+## Asset inventory and permissions
+
+No inference weights, external inference services, videos or annotation files are required for the synthetic tests. Keep private inputs and generated runs under `local/`. This repository contains the adapters, match metadata and aggregate results, not either team's pipeline.
+
+| Future inference dependency | Source and requirements |
+|---|---|
+| Crabbots keypoints v3b, vH2/vA0 detectors, person segmentation, TrOCR v6, appearance v2, roles v2 | [CrabbotsScout model card](https://huggingface.co/CrabbotsAI/CrabbotsScout/tree/340fade9975522ab60ca78cf984bc0b077bf72a3), AGPL-3.0. Confirm the separate source repository's reuse terms with its owners. |
+| Parallax main/corner detectors, calibration, panel OCR, S4 appearance, fuel and launch detectors, judge adapter | [Git LFS and installation instructions](https://github.com/Paradox2102/frc-vision-scorer/blob/b61fe30a02f2fde8a9a978e82875128d78450127/docs/installation.md), AGPL-3.0 repository. Check each checkpoint's upstream terms. |
+| Optional visual comparisons and segmentation | Gemma base weights and gated SAM 3 have separate provider terms and access requirements. Neither is needed here. |
+
+Public access does not establish redistribution rights for match footage, annotations or upstream model assets. Before packaging any of them, document owner approval or the applicable license, attribution and redistribution obligations. Until then, use authorized local inputs and do not bundle them.

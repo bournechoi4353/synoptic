@@ -1,0 +1,196 @@
+"""One persistent autonomous event workspace per directory."""
+
+import argparse
+import json
+import re
+import sqlite3
+import sys
+import time
+from datetime import datetime, timezone
+from html import escape
+from pathlib import Path
+
+from .contract import require
+from .intake import discover
+
+
+COLORS = ("red", "blue")
+
+
+def schedule(path):
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    rows = raw if isinstance(raw, list) else raw.get("matches", [raw])
+    require(isinstance(rows, list) and rows, "empty schedule")
+    event = rows[0]["event_key"] if isinstance(raw, list) else raw["event_key"]
+    require(re.fullmatch(r"[a-zA-Z0-9-]+", event), "invalid event key")
+    matches = []
+    seen = set()
+    for row in rows:
+        key = row.get("match_key", row.get("key"))
+        require(row.get("event_key", event) == event and key.startswith(event + "_")
+                and re.fullmatch(r"[\w-]+", key) and key.lower() not in seen,
+                "invalid or duplicate match key")
+        seen.add(key.lower())
+        teams, scores = {}, {}
+        for color in COLORS:
+            side = row["alliances"][color]
+            if isinstance(side, dict):
+                roster = side["team_keys"]
+                require(isinstance(roster, list) and all(re.fullmatch(r"frc[1-9]\d*", t)
+                                                        for t in roster), "invalid TBA roster")
+                side_teams = [int(t[3:]) for t in roster]
+                score = side.get("score")
+            else:
+                side_teams = side
+                score = row.get("scores", {}).get(color)
+            require(isinstance(side_teams, list) and len(side_teams) == 3 and
+                    all(t is None or type(t) is int and t > 0 for t in side_teams),
+                    "invalid alliance")
+            require(score is None or type(score) is int and score >= -1, "invalid score")
+            teams[color] = side_teams
+            scores[color] = None if score == -1 else score
+        roster = [t for side in teams.values() for t in side if t is not None]
+        require(len(set(roster)) == len(roster), "duplicate team")
+        videos = row.get("videos", [])
+        if videos == [] and row.get("video", {}).get("youtube_key"):
+            videos = [{"type": "youtube", "key": row["video"]["youtube_key"]}]
+        require(isinstance(videos, list) and all(
+            isinstance(v.get(field), str) and v[field] for v in videos for field in ("type", "key")
+        ), "invalid video reference")
+        start = row.get("time")
+        require(start is None or type(start) is int, "invalid match time")
+        matches.append(dict(match_key=key, time=start, alliances=teams, scores=scores,
+                            videos=[dict(type=v["type"], key=v["key"]) for v in videos]))
+    if isinstance(raw, list):
+        matches.sort(key=lambda m: (m["time"] is None, m["time"]))
+    return event, matches
+
+
+def refresh(db, source, folder, old):
+    warning = None
+    try:
+        event, matches = schedule(source)
+        require(not old or old["event_key"] == event, "different event; use a new workspace")
+        refreshed = datetime.now(timezone.utc).isoformat()
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        if not old:
+            raise
+        warning = f"Using cached schedule: {exc}"
+        source = old["source"]
+        event, matches, refreshed = old["event_key"], old["matches"], old["refreshed"]
+
+    cache = {item["path"]: item for item in old.get("inputs", []) if "sha256" in item}
+    try:
+        inputs, jobs = discover(folder, matches, cache)
+    except OSError as exc:
+        warning = f"{warning or ''} Recording directory unavailable: {exc}".strip()
+        inputs, jobs = discover(None, matches, {})
+    teams = {}
+    for match in matches:
+        for side in match["alliances"].values():
+            for team in side:
+                if team is not None:
+                    teams.setdefault(str(team), []).append(match["match_key"])
+    state = dict(event_key=event, source=str(source), folder=str(folder) if folder else None,
+                 matches=matches, teams=teams, inputs=inputs, refreshed=refreshed,
+                 scanned=datetime.now(timezone.utc).isoformat(), warning=warning)
+    with db:
+        db.execute("UPDATE jobs SET status='unavailable'")
+        db.executemany("""
+            INSERT INTO jobs VALUES (?, ?, ?, 'queued')
+            ON CONFLICT(sha256) DO UPDATE SET match_key=excluded.match_key,
+                path=excluded.path, status='queued'
+        """, [(digest, key, path) for digest, (key, path) in jobs.items()])
+        db.execute("INSERT OR REPLACE INTO workspace VALUES (1, ?)", (json.dumps(state),))
+    return state
+
+
+def dashboard(state):
+    def show(value):
+        return "—" if value is None else escape(str(value))
+
+    def row(match):
+        cells = [show(match["match_key"])]
+        for color in COLORS:
+            cells.append(" / ".join(map(show, match["alliances"][color])))
+            cells.append(show(match["scores"][color]))
+        cells.extend([", ".join(show(v["type"] + ":" + v["key"]) for v in match["videos"]),
+                      match["footage"]])
+        return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
+
+    rows = {m["match_key"]: row(m) for m in state["matches"]}
+    header = ("<table><thead><tr><th>Match<th>Red<th>Score<th>Blue<th>Score"
+              "<th>References<th>Recording</tr></thead><tbody>")
+    end = "</tbody></table>"
+    teams = "".join(f"<details><summary>Team {team}</summary>{header}"
+                    + "".join(rows[key] for key in state["teams"][team]) + end + "</details>"
+                    for team in sorted(state["teams"], key=int))
+    return f"""<!doctype html><meta charset=utf-8><title>Synoptic</title>
+<style>body{{font:16px system-ui;margin:3%}}td,th{{padding:.5em;text-align:left}}
+tr:nth-child(odd){{background:#edf4fc}}summary{{cursor:pointer;padding:.4em}}</style>
+<h1>Synoptic · {show(state['event_key'])}</h1>
+Schedule: {state['refreshed']} · Scan: {state['scanned']}
+<p>{show(state['warning'] or '')}</p>
+<p>— = unknown. Queued recordings have not been analyzed.</p>
+{header}{''.join(rows.values())}{end}<h2>Team schedules</h2>{teams}"""
+
+
+def run(args):
+    root = args.directory
+    root.mkdir(parents=True, exist_ok=True)
+    db = sqlite3.connect(root / "event.sqlite")
+    db.row_factory = sqlite3.Row
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS workspace(id INTEGER PRIMARY KEY, snapshot TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS jobs(sha256 TEXT PRIMARY KEY, match_key TEXT NOT NULL,
+                                        path TEXT NOT NULL, status TEXT NOT NULL);
+    """)
+    row = db.execute("SELECT snapshot FROM workspace WHERE id=1").fetchone()
+    state = json.loads(row[0]) if row else {}
+    require(state or args.schedule, "first run requires --schedule")
+    source = args.schedule.resolve() if args.schedule else Path(state["source"])
+    folder = args.recordings.resolve() if args.recordings else (
+        Path(state["folder"]) if state.get("folder") else None)
+    scanning = bool(args.scan or args.watch or args.schedule or args.recordings)
+    while True:
+        if scanning:
+            try:
+                state = refresh(db, source, folder, state)
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                if not args.watch:
+                    raise
+                print(exc, file=sys.stderr)
+                time.sleep(args.watch)
+                continue
+        state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
+        for name, content in [("event.json", json.dumps(state, indent=2)),
+                              ("index.html", dashboard(state))]:
+            tmp = root / (name + ".tmp")
+            tmp.write_text(content, encoding="utf-8")
+            tmp.replace(root / name)
+        if state["warning"]:
+            print(state["warning"], file=sys.stderr)
+        if not args.watch:
+            db.close()
+            return int(scanning and bool(state["warning"]))
+        time.sleep(args.watch)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--schedule", type=Path)
+    parser.add_argument("--recordings", type=Path)
+    parser.add_argument("--scan", action="store_true")
+    parser.add_argument("--watch", type=int, metavar="SECONDS")
+    args = parser.parse_args()
+    if args.watch is not None and args.watch < 1:
+        parser.error("watch interval must be positive")
+    try:
+        return run(args)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, sqlite3.Error) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

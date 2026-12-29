@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026cur",
+  "match_key": "2026cur_qm8",
+  "alliances": {"red": [6497, 2724, 2637], "blue": [3128, 6773, 9066]},
+  "field_m": [16.541, 8.069],
+  "aligned_encodes": [
+    {
+      "fingerprint": "44899102:fabd962e9bd1fc73",
+      "youtube_key": "Pialfz0joK8",
+      "fps": 60,
+      "frame_count": 12870
+    }
+  ],
+  "video": {
+    "youtube_key": "Pialfz0joK8",
+    "fingerprint": "116303246:d99cafb456d79893",
+    "fps": 60,
+    "frame_count": 12870
+  },
+  "clock": {
+    "start_frame": 373,
+    "auto_end_frame": 1575,
+    "teleop_frame": 1815,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

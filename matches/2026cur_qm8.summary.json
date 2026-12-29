@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "match": {
+    "schema_version": 1,
+    "season": 2026,
+    "event_key": "2026cur",
+    "match_key": "2026cur_qm8",
+    "alliances": {
+      "red": [
+        6497,
+        2724,
+        2637
+      ],
+      "blue": [
+        3128,
+        6773,
+        9066
+      ]
+    },
+    "field_m": [
+      16.541,
+      8.069
+    ],
+    "aligned_encodes": [
+      {
+        "fingerprint": "44899102:fabd962e9bd1fc73",
+        "youtube_key": "Pialfz0joK8",
+        "fps": 60,
+        "frame_count": 12870
+      }
+    ],
+    "video": {
+      "youtube_key": "Pialfz0joK8",
+      "fingerprint": "116303246:d99cafb456d79893",
+      "fps": 60,
+      "frame_count": 12870
+    },
+    "clock": {
+      "start_frame": 373,
+      "auto_end_frame": 1575,
+      "teleop_frame": 1815,
+      "auto_s": 20,
+      "teleop_s": 140
+    }
+  },
+  "scores": {
+    "crabbots": {
+      "all": {
+        "0.5m": {
+          "samples": 7483,
+          "correct": 5057,
+          "wrong": 53,
+          "unnamed": 52,
+          "missed": 2321
+        },
+        "1m": {
+          "samples": 7483,
+          "correct": 6805,
+          "wrong": 85,
+          "unnamed": 69,
+          "missed": 524
+        }
+      },
+      "observed": {
+        "0.5m": {
+          "samples": 7483,
+          "correct": 4573,
+          "wrong": 18,
+          "unnamed": 53,
+          "missed": 2839
+        },
+        "1m": {
+          "samples": 7483,
+          "correct": 5862,
+          "wrong": 31,
+          "unnamed": 66,
+          "missed": 1524
+        }
+      }
+    },
+    "parallax": {
+      "all": {
+        "0.5m": {
+          "samples": 7483,
+          "correct": 4131,
+          "wrong": 144,
+          "unnamed": 0,
+          "missed": 3208
+        },
+        "1m": {
+          "samples": 7483,
+          "correct": 5184,
+          "wrong": 206,
+          "unnamed": 0,
+          "missed": 2093
+        }
+      },
+      "observed": null
+    }
+  },
+  "crabbots_video": "44899102:fabd962e9bd1fc73",
+  "parallax_format": "parallax.showcase.match",
+  "inputs": [
+    {
+      "file": "2026cur_qm8.json",
+      "sha256": "4078d1fe2ab72c9fb9595699af016c53b3ab073aca5ae5bdb86b8743b59be45f"
+    },
+    {
+      "file": "tracks.csv",
+      "sha256": "309a740ac85622bcb814624eefd3f1977628698b8c55712c2475eaf92e1ff07b"
+    },
+    {
+      "file": "showcase.json",
+      "sha256": "5de62c76c0c3b355b2d158807007af245f53fe222563b69163f81948cf375cfe"
+    },
+    {
+      "file": "2637.json",
+      "sha256": "423670a992baf0c56cabc6db854730a98d6cf04a7e11bb39df8ad63eec84b30b"
+    },
+    {
+      "file": "2724.json",
+      "sha256": "ceaedd1c51b88b27be502c9b0fd03366596a4d470ba3314f9b2dd6b9e8636dac"
+    },
+    {
+      "file": "3128.json",
+      "sha256": "bcff31881b1350d39fc27cc90552c577095b0de5231266aa5e32d8237e414027"
+    },
+    {
+      "file": "6497.json",
+      "sha256": "423a7ecb072452d649e7c35c376e2331ca41f6ad8f6a9dac8136e28d43ac0af6"
+    },
+    {
+      "file": "6773.json",
+      "sha256": "534bf294687be0dbcae0f88f8d500b88748ec7b3b87fdee256021a53cffc8fed"
+    },
+    {
+      "file": "run_meta.json",
+      "sha256": "bc18c7ca55294edd337a73e6d04d157c6cf1fb2d77ffffe91eb95b97e3a8b18d"
+    }
+  ],
+  "truth_teams": [
+    2637,
+    2724,
+    3128,
+    6497,
+    6773
+  ],
+  "point_counts": {
+    "crabbots": 23802,
+    "parallax": 5927
+  }
+}
