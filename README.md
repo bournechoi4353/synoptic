@@ -34,6 +34,40 @@ separately. Identical bytes share one SHA-256 job; conflicting match keys hold t
 input out of the queue. Missing jobs remain recorded as unavailable. This checks stream
 metadata, not full decoding or calibration. No inference runs without `--worker`.
 
+### Offline briefings and recovery
+
+`strategy.html` compares the six teams using named observations from earlier
+matches in schedule order. Each distance links to the first observed replay
+bin for that phase. `strategy.json` includes sample counts, adjacent pairs
+and match evidence. Only 2026 motion is summarized; the final 30 seconds are
+reported separately from earlier teleop. Five consecutive 10 Hz bins within
+1.2 m on two earlier same-color routes trigger a proximity warning, not a
+collision prediction. No alert does not establish compatibility. The partner
+pool is unranked pending held-out role and scoring validation.
+
+Missing recordings and failed pipeline upgrades retain the last good replay
+and metrics, marked cached. Changed rosters or replacement recordings do not
+inherit stale measurements. Damaged replay files are rebuilt from observations;
+unreadable views are isolated so other matches can still publish.
+
+Center-line crossings require continuous observations across a 1.5 m band.
+When both boundaries share a recording, FFmpeg and ffprobe can produce a silent
+clip of the first crossing per team and phase, including up to two seconds
+before and after the passage. Cached clips work offline in the original
+workspace. Clips are not included in database backups.
+
+```sh
+python -m synoptic.backup local/cur-event local/cur-backup
+python -m synoptic.backup local/cur-backup local/recovered --restore
+python -m synoptic.workspace local/recovered
+```
+
+Use a new destination each time. The snapshot includes SQLite and completed
+observation files, not models, logs, raw footage or schedules. Restore checks
+hashes before publishing the recovered directory. Rebuild offline before
+resuming workers. Supply `--schedule` and `--recordings` again if paths moved.
+Keep a separate workspace for every event and season.
+
 ### Experimental GPU worker
 
 Use a CUDA-enabled Crabbots environment with PyArrow and `ffprobe` on PATH.

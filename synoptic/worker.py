@@ -9,7 +9,7 @@ import sys
 import time
 import uuid
 
-from .contract import require
+from .contract import number, require
 from .fusion import fuse, normalize
 from .models import CRABBOTS, CRABBOTS_REV, sha256
 
@@ -19,6 +19,9 @@ def identifier(value):
 
 
 def setup(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS published(
+        match_key TEXT PRIMARY KEY, roster TEXT NOT NULL, views TEXT NOT NULL,
+        paths_hash TEXT NOT NULL, replay_hash TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS analyses(
         id TEXT PRIMARY KEY, status TEXT NOT NULL, attempts INTEGER NOT NULL,
         token TEXT, expires REAL, details TEXT)""")
@@ -95,6 +98,101 @@ def process(db, root, state, runtime, timeout, fast=False):
         break  # publish before taking another job; allow a fresh scan between jobs
 
 
+ARTIFACT_ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError,
+                   AttributeError, RecursionError, StopIteration)
+
+
+def observations(root, match, record):
+    points = json.loads((root / record["run"] / "observations.json").read_bytes())
+    require(isinstance(points, list) and points and len(points) == record["observations"],
+            "incomplete observations")
+    for p in points:
+        require(p["source"] == "observed" and type(p["frame"]) is int and p["frame"] >= 0
+                and isinstance(p["track"], str) and p["track"] and p["alliance"] in match["alliances"]
+                and (p["team"] is None or type(p["team"]) is int
+                     and p["team"] in match["alliances"][p["alliance"]]),
+                "invalid observation")
+        for field in ("t", "x_m", "y_m", "identity_confidence"):
+            if field != "identity_confidence" or p[field] is not None:
+                p[field] = number(p[field])
+        require(0 <= p["t"] < record["clock"]["auto_s"] + record["clock"]["teleop_s"],
+                "invalid observation time")
+    return points
+
+
+def report_files(root, ready):
+    directory = root / "reports" / identifier([2, ready])
+    return directory / "paths.json", directory / "index.html"
+
+
+def publish_match(db, root, match):
+    key = match["match_key"]
+    roster = identifier(match["alliances"])
+    row = db.execute("SELECT * FROM published WHERE match_key=? AND roster=?",
+                     (key, roster)).fetchone()
+    published = json.loads(row["views"]) if row else {}
+    current = match["analyses"]
+    offline = match.get("footage") == "unavailable" and not current
+    if offline:
+        current.update({k: {"status": "unavailable"} for k in published})
+    previous = {k: v for k, v in published.items() if k in current}
+    ready = dict(previous)
+    ready.update({k: v for k, v in current.items() if v["status"] == "complete"})
+    if not ready:
+        with db:
+            db.execute("DELETE FROM published WHERE match_key=?", (key,))
+        return
+
+    paths, replay_path = report_files(root, ready)
+    valid = False
+    if row and ready == published:
+        try:
+            valid = (sha256(paths) == row["paths_hash"] and
+                     sha256(replay_path) == row["replay_hash"])
+        except OSError:
+            pass
+    if not valid:
+        views = {}
+        for digest, record in list(ready.items()):
+            try:
+                views[digest] = observations(root, match, record)
+            except ARTIFACT_ERRORS:
+                current[digest] = dict(current[digest], status="corrupt",
+                                       error="Missing or invalid observations")
+                del ready[digest]
+                if digest in previous and previous[digest] != record:
+                    try:
+                        views[digest] = observations(root, match, previous[digest])
+                        ready[digest] = previous[digest]
+                    except ARTIFACT_ERRORS:
+                        pass
+        if not ready:
+            match["report_error"] = "No readable observations"
+            return
+        paths, replay_path = report_files(root, ready)
+        paths.parent.mkdir(parents=True, exist_ok=True)
+        frames = list(fuse(views))
+        count = sum(len(f["robots"]) for f in frames)
+        named = sum(r["team"] is not None for f in frames for r in f["robots"])
+        data = dict(match_key=key, views=ready, frames=frames, positions=count, named=named)
+        hashes = []
+        for path, content in ((paths, json.dumps(data, allow_nan=False)), (replay_path, replay(data))):
+            tmp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
+            try:
+                payload = content.encode()
+                tmp.write_bytes(payload)
+                tmp.replace(path)
+                hashes.append(hashlib.sha256(payload).hexdigest())
+            finally:
+                tmp.unlink(missing_ok=True)
+        with db:
+            db.execute("INSERT OR REPLACE INTO published VALUES (?,?,?,?,?)",
+                       (key, roster, json.dumps(ready), *hashes))
+    match["report"] = replay_path.relative_to(root).as_posix()
+    match["published_views"] = ready
+    match["cached"] = any(current[k]["status"] != "complete" for k in ready)
+
+
 def publish(db, root, state):
     version = state.get("pipeline")
     if not version:
@@ -102,35 +200,29 @@ def publish(db, root, state):
     by_match = {m["match_key"]: m for m in state["matches"]}
     for match in by_match.values():
         match["analyses"] = {}
-        match.pop("report", None)
+        for field in ("report", "cached", "published_views", "report_error"):
+            match.pop(field, None)
     for key, req in requests(state, version):
         row = db.execute("SELECT * FROM analyses WHERE id=?", (key,)).fetchone()
         record = {"status": "pending"}
         if row:
-            record = dict(json.loads(row["details"] or "{}"), status=row["status"],
-                          attempts=row["attempts"])
+            try:
+                details = json.loads(row["details"] or "{}")
+                require(isinstance(details, dict), "invalid analysis metadata")
+                if row["status"] == "complete":
+                    require(number(details["fps"]) > 0 and len(details["field_m"]) == 2
+                            and all(number(n) > 0 for n in details["field_m"])
+                            and all(0 < number(details["clock"][k]) <= 3600
+                                    for k in ("auto_s", "teleop_s")), "invalid replay metadata")
+                record = dict(details, status=row["status"], attempts=row["attempts"])
+            except ARTIFACT_ERRORS:
+                record = {"status": "corrupt", "error": "Invalid analysis metadata"}
         by_match[req["match"]["match_key"]]["analyses"][req["sha256"]] = record
     for match in by_match.values():
-        ready = {k: v for k, v in match["analyses"].items() if v["status"] == "complete"}
-        if not ready:
-            continue
-        name = f"reports/{identifier(ready)}"
-        report = root / name
-        report.mkdir(parents=True, exist_ok=True)
-        if not (report / "index.html").exists():
-            views = {k: json.loads((root / v["run"] / "observations.json").read_text())
-                     for k, v in ready.items()}
-            frames = list(fuse(views))
-            count = sum(len(f["robots"]) for f in frames)
-            named = sum(r["team"] is not None for f in frames for r in f["robots"])
-            data = dict(match_key=match["match_key"], views=ready, frames=frames,
-                        positions=count, named=named)
-            (report / "paths.json").write_text(json.dumps(data))
-            html = replay(data)
-            tmp = report / f"{uuid.uuid4().hex}.tmp"
-            tmp.write_text(html, encoding="utf8")
-            os.replace(tmp, report / "index.html")
-        match["report"] = name + "/index.html"
+        try:
+            publish_match(db, root, match)
+        except ARTIFACT_ERRORS:
+            match["report_error"] = "Evidence unavailable"
 
 
 def replay(data):
@@ -145,7 +237,7 @@ const frames=new Map(data.frames.map(f=>[f.tick,f.robots]));
 const [w,h]=Object.values(data.views)[0].field_m, ctx=field.getContext('2d');
 document.querySelector('#title').textContent=data.match_key;
 stats.textContent=`${data.named} of ${data.positions} fused positions named`;
-slider.max=Math.max(...frames.keys()); slider.value=0;
+slider.max=Math.max(...frames.keys()); slider.value=Number(location.hash.slice(1))||0;
 slider.oninput=()=>{
   const tick=Number(slider.value); clock.value=(tick/10).toFixed(1)+'s';
   ctx.clearRect(0,0,960,470);

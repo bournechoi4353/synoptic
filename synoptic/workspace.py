@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .contract import require
 from .intake import discover
-from . import worker
+from . import evidence, strategy, worker
 
 
 COLORS = ("red", "blue")
@@ -119,8 +119,13 @@ def dashboard(state):
         cells.extend([", ".join(show(v["type"] + ":" + v["key"]) for v in match["videos"]),
                       match["footage"]])
         analysis = ", ".join(v["status"] for v in match.get("analyses", {}).values())
+        if match.get("cached"):
+            analysis += " · cached results"
+        if match.get("report_error"):
+            analysis += " · " + escape(match["report_error"])
         if match.get("report"):
             analysis += f' <a href="{escape(match["report"])}">Replay</a>'
+        analysis += f' <a href="strategy.html#{escape(match["match_key"])}">Briefing</a>'
         cells.append(analysis or "—")
         return "<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>"
 
@@ -137,7 +142,7 @@ tr:nth-child(odd){{background:#edf4fc}}summary{{cursor:pointer;padding:.4em}}</s
 <h1>Synoptic · {show(state['event_key'])}</h1>
 Schedule: {state['refreshed']} · Scan: {state['scanned']}
 <p>{show(state['warning'] or '')}</p>
-<p>— = unknown. Intake and analysis are separate.</p>
+<p>— = unknown. Intake and analysis are separate. <a href="strategy.html">Partner pool</a></p>
 {header}{''.join(rows.values())}{end}<h2>Team schedules</h2>{teams}"""
 
 
@@ -173,7 +178,11 @@ def run(args):
             worker.process(db, root, state, args.worker, args.timeout, args.fast)
         worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
-        for name, content in [("event.json", json.dumps(state, indent=2)),
+        insights = strategy.build(root, state)
+        evidence.clips(root, state, insights)
+        for name, content in [("strategy.json", json.dumps(insights, indent=2, allow_nan=False)),
+                              ("strategy.html", strategy.page(insights)),
+                              ("event.json", json.dumps(state, indent=2)),
                               ("index.html", dashboard(state))]:
             tmp = root / (name + ".tmp")
             tmp.write_text(content, encoding="utf-8")

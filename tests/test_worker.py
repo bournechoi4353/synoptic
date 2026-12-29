@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from synoptic import models, worker, workspace
+from synoptic.backup import snapshot
 from synoptic.fusion import fuse
 from synoptic.clock import refine
 from synoptic.parallax import calibrate, clock_reads, export_replay
@@ -184,11 +185,35 @@ class Vision(unittest.TestCase):
                 report = root / match()["report"]
                 self.assertTrue(report.exists())
                 self.assertEqual(json.loads(report.with_name("paths.json").read_text())["named"], 1)
+                insights = json.loads((root / "strategy.json").read_text())
+                self.assertEqual(insights["briefings"][0]["measured"]["6497"]["auto"]["samples"], 1)
+                self.assertTrue((root / "strategy.html").exists())
+                archive = Path(tmp) / "backup"
+                restored = Path(tmp) / "restored"
+                snapshot(root, archive)
+                snapshot(archive, restored, restore=True)
+                with patch("sys.argv", ["workspace", str(restored)]):
+                    self.assertEqual(workspace.main(), 0)
+                self.assertEqual(json.loads((restored / "strategy.json").read_text()), insights)
+                with patch("sys.argv", ["workspace", str(restored), "--recordings", str(root/"gone")]):
+                    self.assertEqual(workspace.main(), 1)
+                recovered = json.loads((restored / "event.json").read_text())["matches"][0]
+                self.assertTrue(recovered["cached"])
+                self.assertEqual(recovered["report"], match()["report"])
+                with self.assertRaisesRegex(ValueError, "already exists"):
+                    snapshot(archive, restored, restore=True)
+                next(archive.rglob("observations.json")).write_text("[]")
+                with self.assertRaisesRegex(ValueError, "corrupt observations"):
+                    snapshot(archive, Path(tmp) / "bad", restore=True)
+                self.assertFalse((Path(tmp) / "bad").exists())
                 (root / "config.yaml").write_text("changed")
                 run.side_effect = subprocess.TimeoutExpired("worker", 5)
                 workspace.main()
                 self.assertEqual(match()["analyses"][digest]["status"], "retry")
-                self.assertNotIn("report", match())
+                self.assertTrue(match()["cached"])
+                self.assertEqual(root / match()["report"], report)
+                cached = json.loads((root / "strategy.json").read_text())
+                self.assertEqual(cached["briefings"][0]["measured"], insights["briefings"][0]["measured"])
 
                 def bad_calibration(cmd, **kwargs):
                     runner(cmd, **kwargs)
@@ -201,4 +226,58 @@ class Vision(unittest.TestCase):
                 run.side_effect = bad_calibration
                 workspace.main()
                 self.assertIn("calibration gate", match()["analyses"][digest]["error"])
+                self.assertEqual(root / match()["report"], report)
+                (root / "config.yaml").write_text("fixed")
+                run.side_effect = runner
+                workspace.main()
+                self.assertFalse(match()["cached"])
+                self.assertNotEqual(root / match()["report"], report)
+                with patch("synoptic.intake.inspect_video", return_value=dict(sha256="new", fps=60)):
+                    workspace.main()
                 self.assertNotIn("report", match())
+
+    def test_damaged_views_and_report_repair(self):
+        db = sqlite3.connect(":memory:")
+        db.row_factory = sqlite3.Row
+        self.addCleanup(db.close)
+        worker.setup(db)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            matches = [dict(match_key=f"2026a_qm{i}", alliances={"red": [1]}, scores={})
+                       for i in range(2)]
+            inputs = [dict(status="queued", sha256=view, fps=60, path=view,
+                           matches=[matches[i]["match_key"]]) for i, view in [(0,"a"),(0,"b"),(1,"c")]]
+            state = dict(matches=matches, inputs=inputs, pipeline="test", event_key="2026a", teams={})
+            for key, req in worker.requests(state, "test"):
+                path = root / req["path"]
+                path.mkdir()
+                p = dict(frame=1, t=0, x_m=1, y_m=2, track="1", alliance="red",
+                         source="observed", identity_confidence=.9, team=1)
+                (path/"observations.json").write_text(json.dumps([p]))
+                worker.finish(db, key, worker.claim(db, key, 0, 1),
+                              dict(run=path.name, observations=1, fps=60, field_m=[16,8],
+                                   clock=dict(auto_s=20, teleop_s=140)))
+            worker.publish(db, root, state)
+            paths = (root / matches[0]["report"]).with_name("paths.json")
+            paths.write_text("{")
+            worker.publish(db, root, state)
+            self.assertEqual(json.loads(paths.read_text())["named"], 1)
+            paths.unlink()
+            (root/"a"/"observations.json").write_text("[{}]")
+            worker.publish(db, root, state)
+            self.assertEqual(list(matches[0]["published_views"]), ["b"])
+            (root / matches[0]["report"]).with_name("paths.json").write_text("bad")
+            briefs = workspace.strategy.build(root, state)["briefings"]
+            self.assertIn("error", briefs[0])
+            self.assertTrue(briefs[1]["measured"])
+            (root/"b"/"observations.json").unlink()
+            worker.publish(db, root, state)
+            self.assertNotIn("report", matches[0])
+            self.assertIn("report", matches[1])
+            db.execute("UPDATE analyses SET details='{' WHERE id=?", (key,))
+            worker.publish(db, root, state)
+            self.assertEqual(matches[1]["analyses"]["c"]["status"], "corrupt")
+            self.assertTrue(matches[1]["cached"])
+            matches[1]["alliances"]["red"] = [2]
+            worker.publish(db, root, state)
+            self.assertNotIn("report", matches[1])
