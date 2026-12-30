@@ -3,12 +3,17 @@
 import json
 from collections import Counter, defaultdict
 from dataclasses import asdict
-from math import hypot
+from math import hypot, isclose
 from pathlib import Path
 
 from .adapters import crabbots
 from .contract import number, require, validate
 from .models import CRABBOTS, CRABBOTS_REV, main_pins
+
+def _combined_rate(fps, process_fps):
+    # Crabbots reports the effective rate after rounding the 10 Hz frame stride.
+    stride = max(1, round(fps / 10))
+    return fps > 0 and isclose(process_fps, fps / stride)
 
 
 def load_main(request, out):
@@ -24,7 +29,7 @@ def load_main(request, out):
         from .cascade import profile
         require(expected_cascade == profile(True) and request.get("gap_only")
                 and request.get("min_gap_s") == 2 and request.get("event_calibration")
-                and result["process_fps"] == 10
+                and _combined_rate(number(result["fps"]), number(result["process_fps"]))
                 and result["detector_tta"] is False, "wrong combined configuration")
     require(0.5 <= number(result["calibrated_frac"]) <= 1 and result["landmarks"] >= 6
             and 0 <= number(result["calibration_rms_px"]) <= 8, "calibration gate failed")

@@ -12,13 +12,20 @@ from unittest.mock import patch
 
 from synoptic import cascade, models, worker, workspace
 from synoptic.backup import snapshot
-from synoptic.fusion import fuse
+from synoptic.fusion import _combined_rate, fuse
 from synoptic.clock import refine
 from synoptic.crabbots import tracking_grid
 from synoptic.parallax import calibrate, clock_reads, export_replay, synchronized_windows
 
 
 class Vision(unittest.TestCase):
+    def test_combined_rate_matches_source_stride(self):
+        fps = 60000 / 1001  # San Diego QM14
+        self.assertTrue(_combined_rate(fps, 10000 / 1001))
+        self.assertTrue(_combined_rate(60, 10))
+        self.assertFalse(_combined_rate(fps, fps / 5))
+        self.assertFalse(_combined_rate(60, 10000 / 1001))
+
     def test_combined_profile(self):
         check = Path(__file__).resolve().parents[1] / "benchmarks/2026-12-29/Bourne/check.py"
         audit = runpy.run_path(str(check))["check"]
@@ -271,15 +278,17 @@ class Vision(unittest.TestCase):
             with self.assertRaises(ValueError):
                 models.verify(root, {video.name: "wrong"})
 
+            fps = 60
+
             def runner(cmd, **kwargs):
                 out = Path(cmd[-1])
                 result = dict(match_key=video.stem, sha256=digest, models=models.CRABBOTS,
                               revision=models.CRABBOTS_REV, calibrated_frac=.95, landmarks=20,
-                              calibration_rms_px=2, field_m=[16, 8], seconds=42, fps=60,
+                              calibration_rms_px=2, field_m=[16, 8], seconds=42, fps=fps,
                               peak_allocated_bytes=123, frame_count=12870,
                               clock=dict(auto_start_s=6, teleop_start_s=30, auto_s=20, teleop_s=140))
                 (out / "result.json").write_text(json.dumps(result))
-                rows = [dict(frame=f, video_t_s=f/60, match_time_s=0, track_id=1,
+                rows = [dict(frame=f, video_t_s=f/fps, match_time_s=0, track_id=1,
                              team=6497, alliance="red", x_m=1., y_m=2., calibrated=f!=363,
                              is_coasting=f==362, identity_confidence=.93)
                         for f in (0, 360, 362, 363)]
@@ -357,7 +366,7 @@ class Vision(unittest.TestCase):
                     path = Path(cmd[-1]) / "result.json"
                     result = json.loads(path.read_text())
                     result.update(profile=models.COMBINED, cascade=cascade.profile(True),
-                                  cascade_metrics={}, process_fps=10, detector_tta=False,
+                                  cascade_metrics={}, process_fps=rate, detector_tta=False,
                                   config_sha256="cfg", gpu="gpu", torch="torch")
                     if valid:
                         result["models"] = models.COMBINED_MODELS
@@ -368,13 +377,21 @@ class Vision(unittest.TestCase):
                     return tracks, dict(seconds=0, parallax_seconds=1, peak_allocated_bytes=1)
 
                 run.side_effect = combined
+                fps = 60000 / 1001
+                rate = fps / 5
                 with patch("sys.argv", args+["--cascade", str(root), "--combined-20261229"]), \
+                        patch("synoptic.intake.inspect_video", return_value=dict(sha256=digest, fps=fps)), \
                         patch("synoptic.gap_detector.integrate", side_effect=gaps):
                     valid = False
                     workspace.main()
                     self.assertIn("wrong recording or pipeline", match()["analyses"][digest]["error"])
                     self.assertTrue(match()["cached"])
                     valid = True
+                    (root / "config.yaml").write_text("wrong stride")
+                    workspace.main()
+                    self.assertIn("wrong combined configuration", match()["analyses"][digest]["error"])
+                    self.assertTrue(match()["cached"])
+                    rate = fps / 6
                     (root / "config.yaml").write_text("combined")
                     workspace.main()
                     self.assertEqual(match()["analyses"][digest]["profile"], models.COMBINED)

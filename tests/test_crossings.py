@@ -59,6 +59,23 @@ class SequenceTests(unittest.TestCase):
         self.assertEqual([p for p in paths if p.frame == 282 and p.team == 2], [main[-1]])
         self.assertEqual(len(paths), len(merged))
 
+    def test_qm7_handoff_without_target_slot_withholds_only_disputed_segment(self):
+        # QM7 geometry, with 11318 and 9023 mapped to 1 and 2 and synthetic S4 features.
+        def corner(f, team, x, y):
+            return replace(robot(f, team, x, "corner_left"), y_m=y)
+
+        main = [replace(robot(2200, 1, 4.93), y_m=7.50)]
+        gallery = [robot(f, t, 3*t, "corner_left") for f in (1800, 1830) for t in (1, 2)]
+        before = corner(2158, 1, 3.97, 7.90)
+        disputed = [corner(2170, 1, 3.62, 5.69), corner(2176, 1, 3.52, 5.81),
+                    corner(2182, 1, 3.46, 5.90)]
+        after = [corner(f, 2, 3.43, 5.94) for f in (2206, 2212, 2218, 2224)]
+        merged = gallery + [before] + disputed + main + after
+        paths, audit, _ = self.solve(main, merged, lambda p: 2 if p in disputed else p.team)
+        self.assertEqual(paths, gallery + [before] + main + after)
+        self.assertEqual([(a["frame"], a["corroborated"]) for a in audit
+                          if a["decision"] == "withhold_corner"], [(2170, 2), (2176, 2), (2182, 2)])
+
     def test_conflicting_strong_read_blocks_sequence_but_weak_does_not(self):
         main, merged = sequence()
         for quality, count in [(.95, 0), (.3, 4)]:
@@ -120,6 +137,31 @@ class SequenceTests(unittest.TestCase):
                                          p.frame >= 210 and (both or p.team == 2) else p.team)
             self.assertEqual(sum(r["decision"] == "sequence_swap" for r in audit), 12 if both else 0)
             self.assertEqual([(p.track, p.x_m) for p in main], [(p.track, p.x_m) for p in paths])
+
+    def test_two_short_crossings_cannot_pool_support_across_long_occlusion(self):
+        # Both encounters share a context window, but only a short break can join lanes.
+        for gap, swaps in ((30, 8), (36, 0)):
+            with self.subTest(gap=gap):
+                frames = (210, 216, 216 + gap, 222 + gap)
+                main = refs("main") + [robot(f, t, 3+t) for f in frames for t in (1, 2)]
+                paths, audit, windows = self.solve(main, main,
+                    lambda p: 3-p.team if p.frame >= 210 else p.team)
+                self.assertEqual(len(windows), 1)
+                self.assertEqual(sum(a["decision"] == "sequence_swap" for a in audit), swaps)
+                if swaps:
+                    for p in paths[-swaps:]:
+                        self.assertEqual(p.identity_evidence["frames"], list(frames))
+                else:
+                    self.assertEqual(paths, main)
+
+    def test_third_lane_claiming_same_team_blocks_both_sides_of_swap(self):
+        main = refs("main") + [robot(f, t, 3+t) for f in (210, 216, 222) for t in (1, 2, 3)]
+        paths, audit, windows = self.solve(main, main,
+            lambda p: {1: 2, 2: 1, 3: 1}[p.team] if p.frame >= 210 else p.team)
+        lanes = windows[0]["lanes"]
+        self.assertCountEqual([lane["winner"] for lane in lanes if lane["confirmed"]], [2, 1, 1])
+        self.assertEqual([a["decision"] for a in audit], ["review"]*9)
+        self.assertEqual(paths, main)
 
     def test_indistinguishable_appearance_never_swaps_even_with_digits(self):
         main = refs("main") + [robot(f, t, 3+t) for f in range(210, 246, 6) for t in (1, 2)]

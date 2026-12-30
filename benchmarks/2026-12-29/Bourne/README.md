@@ -5,8 +5,9 @@
 **Historical result, not a new GPU run:** 22,859 / 23,654 (96.64%) within
 1 m, including estimates, with 62 wrong-team samples across Curie QM8,
 San Diego QM14 and Hopper QM45. The [input manifest](../models.json)
-records an RTX 5090. The RTX 5080 rerun is pending: the local checkout
-has no source recordings and the worker SSH connection failed host verification.
+records an RTX 5090. The [RTX 5080 rerun](fresh.md) reached 95.96% on
+different encodes. The San Diego run resumed from its original tracks
+after validating the effective rate (59.94 fps / 6), not exactly 10 Hz.
 
 The opt-in `--combined-20261229` profile selects the recorded detector and
 keypoint hashes instead of weakening V21 verification. Use a **separate**
@@ -52,9 +53,9 @@ The local synthetic regression replays four corrected corner observations
 through normalization and workspace publication; all four retain their
 corrected name. It also checks weak, contradictory and duplicate assignments.
 This is **not** a replay of the [six lost 9023 votes](../curie-handoff.csv).
-Verify frames 4342–4372 in the new Curie run against the original audit,
-including conflicting views, before reporting an accuracy change. The CSV
-alone contains neither the embeddings nor the per-lane evidence.
+The [QM7 audit](identity.md) found no such measurements at 4342–4372
+on the new encode. The only changes were three withheld corner points.
+Keep recovery experimental; the historical event remains unverified.
 
 ```sh
 python -m unittest discover -s tests -q

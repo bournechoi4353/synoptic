@@ -37,6 +37,29 @@ class TestRecovery(unittest.TestCase):
         del votes[306, 1]
         self.assertEqual(merge(main, main, donors, votes)[0], main)
 
+    def test_long_loss_requires_distinct_read_frames_on_one_track(self):
+        donors = [replace(robot(f), cameras=("main", "corner_left")) for f in (600, 606, 612)]
+        votes = {(600, 1): [read(1), read(1, "corner_left")]}
+        self.assertEqual(merge([], [], donors, votes)[0], [])
+        votes[612, 1] = [read(1)]
+        paths, _ = merge([], [], donors, votes)
+        self.assertEqual([p.frame for p in paths], [600, 606, 612])
+        for p in paths:
+            self.assertEqual(p.identity_evidence["reads"], [600, 612])
+            self.assertIsNone(p.identity_confidence)
+        split = donors[:2] + [replace(donors[2], track="new")]
+        self.assertEqual(merge([], [], split, votes)[0], [])
+        votes[606, 1] = [read(2)]
+        self.assertEqual(merge([], [], donors, votes)[0], [])
+
+    def test_simultaneous_recoveries_withhold_only_colliding_boxes(self):
+        donors = [robot(f, t, x) for f in (600, 606) for t, x in ((1, 4), (2, 4.5), (3, 8))]
+        votes = {(p.frame, p.team): [read(p.team)] for p in donors}
+        for order in (donors, donors[::-1]):
+            paths, audit = merge([], [], order, votes)
+            self.assertEqual([(p.frame, p.team) for p in paths], [(600, 3), (606, 3)])
+            self.assertEqual([a["decision"] for a in audit], ["collision", "collision", "recover"]*2)
+
     def test_weak_reads_coasts_and_low_score_boxes_do_not_recover(self):
         donors = [replace(robot(600), source="coasting"), replace(robot(606), detector_confidence=.49)]
         self.assertEqual(merge([], [], donors, {}), ([], []))
