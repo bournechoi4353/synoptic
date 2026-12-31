@@ -1,0 +1,178 @@
+{
+ "game": "2026 REBUILT",
+ "frame": "metres, seen by the alliance that NEEDS the area: its own wall at x=0; the red side is the blue one turned by 180 degrees",
+ "field": [
+  16.541,
+  8.069
+ ],
+ "turn": "rotate",
+ "source": "Vision Scout field.json of the 2026 field (from the game manual, field drawings and tag layout)",
+ "areas": [
+  {
+   "name": "own alliance zone",
+   "why": "shots into the own hub only count from here; loaded robots must come home",
+   "poly": [
+    [
+     0,
+     -0.5
+    ],
+    [
+     4.625,
+     -0.5
+    ],
+    [
+     4.625,
+     8.6
+    ],
+    [
+     0,
+     8.6
+    ]
+   ],
+   "line": [
+    4.028,
+    5.2225
+   ],
+   "ways": [
+    {
+     "name": "far trench",
+     "y": [
+      0,
+      1.583
+     ]
+    },
+    {
+     "name": "far bump",
+     "y": [
+      1.583,
+      3.438
+     ]
+    },
+    {
+     "name": "near bump",
+     "y": [
+      4.631,
+      6.486
+     ]
+    },
+    {
+     "name": "near trench",
+     "y": [
+      6.486,
+      8.069
+     ]
+    }
+   ],
+   "blocked": [
+    {
+     "name": "hub",
+     "y": [
+      3.438,
+      4.631
+     ]
+    }
+   ],
+   "outside": "x > 5.2225",
+   "poly_wide": [
+    [
+     -0.5,
+     -0.5
+    ],
+    [
+     5.2225,
+     -0.5
+    ],
+    [
+     5.2225,
+     8.6
+    ],
+    [
+     -0.5,
+     8.6
+    ]
+   ],
+   "ways_xy": [
+    [
+     [
+      4.625,
+      0.35
+     ],
+     [
+      4.625,
+      1.383
+     ]
+    ],
+    [
+     [
+      4.625,
+      1.9329999999999998
+     ],
+     [
+      4.625,
+      3.238
+     ]
+    ],
+    [
+     [
+      4.625,
+      4.981
+     ],
+     [
+      4.625,
+      6.286
+     ]
+    ],
+    [
+     [
+      4.625,
+      6.835999999999999
+     ],
+     [
+      4.625,
+      7.869000000000001
+     ]
+    ]
+   ],
+   "note": "ways_xy: the middle of the bumps and trenches, kept clear of the walls by a robot half width"
+  }
+ ],
+ "wall_at_0": "blue",
+ "counts_when": "overlay arrow",
+ "counts_note": "a shot counts only while the own hub is on; the arrow in the score bar shows it (both on in auto, transition and end game)",
+ "steal_possible": true,
+ "no_contact": [],
+ "pin_limit_s": 3,
+ "goal": [
+  4.6255,
+  4.0345
+ ],
+ "scoring": "launch at own hub, from the own side",
+ "passing": "launch toward the own side",
+ "solids": [
+  [
+   4.0287,
+   3.4376,
+   5.2225,
+   4.6314
+  ],
+  [
+   11.3185,
+   3.4376,
+   12.5123,
+   4.6314
+  ],
+  [
+   0.0,
+   3.1199,
+   1.143,
+   4.3709
+  ],
+  [
+   15.398,
+   3.6981,
+   16.541,
+   4.9491
+  ]
+ ],
+ "solids_note": "hubs and towers, metres, absolute: things a robot can be held against"
+}

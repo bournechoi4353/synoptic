@@ -1,0 +1,273 @@
+{
+ "game": "2025 REEFSCAPE",
+ "frame": "metres, seen by the alliance that NEEDS the area: its own wall at x=0; red is the blue side turned by 180 degrees",
+ "field": [
+  17.548,
+  8.052
+ ],
+ "turn": "rotate",
+ "wall_at_0": "blue",
+ "counts_when": "always",
+ "steal_possible": false,
+ "steal_note": "pieces come from the own human players; floor pieces are not followed by these tracks",
+ "pin_limit_s": 3,
+ "no_contact": [
+  {
+   "name": "REEF ZONE",
+   "rule": "G427: contact with an opponent partly or fully inside its REEF ZONE is a major foul"
+  },
+  {
+   "name": "BARGE ZONE",
+   "rule": "G427"
+  },
+  {
+   "name": "CAGE",
+   "rule": "G428, last 20 s"
+  }
+ ],
+ "goal": [
+  4.489,
+  4.026
+ ],
+ "scoring": "not measured in 2025 tracks",
+ "passing": "not measured",
+ "source": "2025 Game Manual 5.2, 5.3 and rules G425 to G428; reef and station places from the WPILib tag layout (Vision Scout y2025/field.py). Written before any 2025 track was opened with these rules.",
+ "areas": [
+  {
+   "name": "reef",
+   "why": "coral scores here; the two sides toward the stations and the two toward the barge are used most",
+   "poly": [
+    [
+     5.839,
+     4.026
+    ],
+    [
+     5.164,
+     5.195
+    ],
+    [
+     3.814,
+     5.195
+    ],
+    [
+     3.139,
+     4.026
+    ],
+    [
+     3.814,
+     2.857
+    ],
+    [
+     5.164,
+     2.857
+    ]
+   ],
+   "poly_wide": [
+    [
+     -0.5,
+     -0.5
+    ],
+    [
+     8.774,
+     -0.5
+    ],
+    [
+     8.774,
+     8.6
+    ],
+    [
+     -0.5,
+     8.6
+    ]
+   ],
+   "ways": [
+    {
+     "name": "face 1"
+    },
+    {
+     "name": "face 2"
+    },
+    {
+     "name": "face 3"
+    },
+    {
+     "name": "face 4"
+    },
+    {
+     "name": "face 5"
+    },
+    {
+     "name": "face 6"
+    }
+   ],
+   "ways_xy": [
+    [
+     [
+      5.839,
+      4.026
+     ],
+     [
+      5.164,
+      5.195
+     ]
+    ],
+    [
+     [
+      5.164,
+      5.195
+     ],
+     [
+      3.814,
+      5.195
+     ]
+    ],
+    [
+     [
+      3.814,
+      5.195
+     ],
+     [
+      3.139,
+      4.026
+     ]
+    ],
+    [
+     [
+      3.139,
+      4.026
+     ],
+     [
+      3.814,
+      2.857
+     ]
+    ],
+    [
+     [
+      3.814,
+      2.857
+     ],
+     [
+      5.164,
+      2.857
+     ]
+    ],
+    [
+     [
+      5.164,
+      2.857
+     ],
+     [
+      5.839,
+      4.026
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "near coral station",
+   "why": "human players hand out coral",
+   "poly": [
+    [
+     0,
+     0
+    ],
+    [
+     1.9,
+     0
+    ],
+    [
+     0,
+     1.45
+    ]
+   ],
+   "poly_wide": [
+    [
+     -0.5,
+     -0.5
+    ],
+    [
+     8.774,
+     -0.5
+    ],
+    [
+     8.774,
+     8.6
+    ],
+    [
+     -0.5,
+     8.6
+    ]
+   ],
+   "ways": [
+    {
+     "name": "front"
+    }
+   ],
+   "ways_xy": [
+    [
+     [
+      2.0,
+      0.35
+     ],
+     [
+      0.35,
+      1.55
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "far coral station",
+   "why": "human players hand out coral",
+   "poly": [
+    [
+     0,
+     8.052
+    ],
+    [
+     1.9,
+     8.052
+    ],
+    [
+     0,
+     6.6
+    ]
+   ],
+   "poly_wide": [
+    [
+     -0.5,
+     -0.5
+    ],
+    [
+     8.774,
+     -0.5
+    ],
+    [
+     8.774,
+     8.6
+    ],
+    [
+     -0.5,
+     8.6
+    ]
+   ],
+   "ways": [
+    {
+     "name": "front"
+    }
+   ],
+   "ways_xy": [
+    [
+     [
+      2.0,
+      7.7
+     ],
+     [
+      0.35,
+      6.5
+     ]
+    ]
+   ]
+  }
+ ]
+}

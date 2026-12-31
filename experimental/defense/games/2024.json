@@ -1,0 +1,186 @@
+{
+ "game": "2024 CRESCENDO",
+ "frame": "metres, seen by the alliance that NEEDS the area: its own wall at x=0, amp side at y=8.211; the other alliance is the mirror image",
+ "field": [
+  16.541,
+  8.211
+ ],
+ "turn": "mirror",
+ "source": "2024 Game Manual section 5.2 (areas and markings), rules G422 to G424, and the WPILib 2024 tag layout. Places marked estimated were not read from a drawing. Not run on any data.",
+ "areas": [
+  {
+   "name": "source",
+   "why": "human players feed notes here; the main supply once the floor is empty",
+   "poly": "triangle in the corner at the OPPONENTS' wall, x from 14.7 to 16.541, y from 0 to about 1.1 (estimated from tags 1 and 2, on the slanted source wall)",
+   "protected": "SOURCE ZONE, 1 ft 6 3/4 in (0.48 m) deep along the source wall: an opponent may not touch a robot here (G423), so denial happens outside it",
+   "ways": [
+    {
+     "name": "along the source-side guardrail",
+     "from_": "x 10 to 14.5, y 0 to 1.5 (estimated)"
+    },
+    {
+     "name": "from the middle, past the opponents' stage on its source side",
+     "from_": "x 10 to 14, y 1.5 to 3.5 (estimated)"
+    },
+    {
+     "name": "along the opponents' wall",
+     "from_": "x 15 to 16.5, y 1.1 to 3 (estimated)"
+    }
+   ],
+   "outside": "x < 14, not in the source zone"
+  },
+  {
+   "name": "own wing, way to the speaker",
+   "why": "most shots into the speaker are taken from here",
+   "poly": [
+    [
+     0,
+     0
+    ],
+    [
+     5.872,
+     0
+    ],
+    [
+     5.872,
+     8.211
+    ],
+    [
+     0,
+     8.211
+    ]
+   ],
+   "line": [
+    5.872,
+    5.872
+   ],
+   "ways": [
+    {
+     "name": "source side, below the stage",
+     "y": [
+      0,
+      2.2
+     ]
+    },
+    {
+     "name": "under the stage (low robots only)",
+     "y": [
+      2.2,
+      6.0
+     ]
+    },
+    {
+     "name": "amp side, above the stage",
+     "y": [
+      6.0,
+      8.211
+     ]
+    }
+   ],
+   "blocked": [],
+   "note": "the ends of the stage in y are estimated from tags 14 to 16",
+   "protected": "touching a robot whose bumpers touch its PODIUM (G422, until the last 20 s)",
+   "outside": "x > 5.872"
+  },
+  {
+   "name": "amp",
+   "why": "notes for amplification",
+   "poly": [
+    [
+     0.0,
+     7.76
+    ],
+    [
+     3.302,
+     7.76
+    ],
+    [
+     3.302,
+     8.211
+    ],
+    [
+     0.0,
+     8.211
+    ]
+   ],
+   "protected": "AMP ZONE, 10 ft 10 in by 1 ft 5 3/4 in (3.30 by 0.45 m): an opponent may not touch a robot here (G423)",
+   "ways": [
+    {
+     "name": "from the wing",
+     "y": [
+      5.5,
+      7.76
+     ]
+    },
+    {
+     "name": "along the amp-side guardrail",
+     "x": [
+      3.3,
+      5.9
+     ]
+    }
+   ],
+   "outside": "y < 7.3"
+  },
+  {
+   "name": "centre notes",
+   "why": "five notes on the centre line, reached first in auto",
+   "poly": [
+    [
+     7.9,
+     0.4
+    ],
+    [
+     8.65,
+     0.4
+    ],
+    [
+     8.65,
+     7.8
+    ],
+    [
+     7.9,
+     7.8
+    ]
+   ],
+   "ways": [
+    {
+     "name": "past the stage, source side",
+     "y": [
+      0,
+      2.2
+     ]
+    },
+    {
+     "name": "past the stage, amp side",
+     "y": [
+      6.0,
+      8.211
+     ]
+    }
+   ],
+   "outside": "x < 7.5",
+   "note": "open area with wide ways in: hard to deny"
+  }
+ ],
+ "wall_at_0": "blue",
+ "counts_when": "always",
+ "steal_possible": false,
+ "steal_note": "centre notes belong to both sides",
+ "pin_limit_s": 5,
+ "no_contact": [
+  {
+   "name": "SOURCE ZONE and AMP ZONE",
+   "rule": "G423: contact with an opponent there is a tech foul"
+  },
+  {
+   "name": "PODIUM",
+   "rule": "G422, except in the last 20 s"
+  },
+  {
+   "name": "STAGE ZONE",
+   "rule": "G424, last 20 s, or an opponent off the carpet"
+  }
+ ],
+ "pin_rule": "G420"
+}
