@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2025,
+  "event_key": "2025txcle",
+  "match_key": "2025txcle_qm37",
+  "alliances": {
+    "red": [
+      324,
+      7312,
+      231
+    ],
+    "blue": [
+      6357,
+      8114,
+      9051
+    ]
+  },
+  "field_m": [
+    17.548,
+    8.052
+  ],
+  "video": {
+    "youtube_key": "cH20cOWP7F8",
+    "fingerprint": "53783847:d145fbacfe6abee1",
+    "fps": 29.97002997002997,
+    "frame_count": 4801
+  },
+  "clock": {
+    "start_frame": 7,
+    "auto_end_frame": 457,
+    "teleop_frame": 540,
+    "auto_s": 15,
+    "teleop_s": 135
+  }
+}

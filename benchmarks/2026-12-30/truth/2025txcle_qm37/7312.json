@@ -1,0 +1,556 @@
+{
+ "schema": 1,
+ "match_key": "2025txcle_qm37",
+ "event_key": "2025txcle",
+ "team": "7312",
+ "alliance": "red",
+ "station": 2,
+ "video": {
+  "youtube_key": "cH20cOWP7F8",
+  "fingerprint": "53783847:d145fbacfe6abee1",
+  "fps": 29.97002997002997,
+  "frame_count": 4801,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 7,
+ "annotator": "AI agent (an AI), by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "40 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 119,
+   "moment": 1,
+   "state": "visible",
+   "uv": [
+    1224.0,
+    480.0
+   ],
+   "field_xy": [
+    11.109,
+    3.9
+   ]
+  },
+  {
+   "frame": 272,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    1224.0,
+    480.0
+   ],
+   "field_xy": [
+    11.109,
+    3.9
+   ]
+  },
+  {
+   "frame": 341,
+   "moment": 3,
+   "state": "visible",
+   "uv": [
+    1224.0,
+    480.0
+   ],
+   "field_xy": [
+    11.109,
+    3.9
+   ]
+  },
+  {
+   "frame": 554,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    1266.0,
+    480.0
+   ],
+   "field_xy": [
+    11.5003,
+    3.8963
+   ]
+  },
+  {
+   "frame": 683,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    1283.0,
+    467.0
+   ],
+   "field_xy": [
+    11.7368,
+    4.123
+   ]
+  },
+  {
+   "frame": 777,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    1239.0,
+    463.0
+   ],
+   "field_xy": [
+    11.3282,
+    4.1975
+   ]
+  },
+  {
+   "frame": 862,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    1260.0,
+    467.0
+   ],
+   "field_xy": [
+    11.5109,
+    4.1247
+   ]
+  },
+  {
+   "frame": 1004,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    1285.0,
+    464.0
+   ],
+   "field_xy": [
+    11.7745,
+    4.1776
+   ]
+  },
+  {
+   "frame": 1125,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    1230.0,
+    495.0
+   ],
+   "field_xy": [
+    11.1005,
+    3.6538
+   ]
+  },
+  {
+   "frame": 1204,
+   "moment": 10,
+   "state": "visible",
+   "uv": [
+    1205.0,
+    439.0
+   ],
+   "field_xy": [
+    11.1118,
+    4.6532
+   ]
+  },
+  {
+   "frame": 1273,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    1082.0,
+    480.0
+   ],
+   "field_xy": [
+    9.8612,
+    3.8888
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 1396,
+   "moment": 12,
+   "state": "visible",
+   "uv": [
+    1200.0,
+    500.0
+   ],
+   "field_xy": [
+    10.8186,
+    3.5782
+   ]
+  },
+  {
+   "frame": 1515,
+   "moment": 13,
+   "state": "estimated",
+   "uv": [
+    1410.0,
+    716.0
+   ],
+   "field_xy": [
+    11.6767,
+    0.9995
+   ]
+  },
+  {
+   "frame": 1613,
+   "moment": 14,
+   "state": "visible",
+   "uv": [
+    1508.0,
+    604.0
+   ],
+   "field_xy": [
+    13.0242,
+    1.9668
+   ]
+  },
+  {
+   "frame": 1741,
+   "moment": 15,
+   "state": "visible",
+   "uv": [
+    1550.0,
+    485.0
+   ],
+   "field_xy": [
+    14.6457,
+    3.6605
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 1867,
+   "moment": 16,
+   "state": "visible",
+   "uv": [
+    1584.0,
+    474.0
+   ],
+   "field_xy": [
+    15.3043,
+    3.8385
+   ]
+  },
+  {
+   "frame": 1956,
+   "moment": 17,
+   "state": "visible",
+   "uv": [
+    1560.0,
+    462.0
+   ],
+   "field_xy": [
+    15.1235,
+    4.1095
+   ]
+  },
+  {
+   "frame": 2103,
+   "moment": 18,
+   "state": "visible",
+   "uv": [
+    1800.0,
+    620.0
+   ],
+   "field_xy": [
+    16.6604,
+    0.8611
+   ]
+  },
+  {
+   "frame": 2251,
+   "moment": 19,
+   "state": "estimated",
+   "uv": [
+    645.0,
+    694.0
+   ],
+   "field_xy": [
+    7.03,
+    1.1666
+   ]
+  },
+  {
+   "frame": 2345,
+   "moment": 20,
+   "state": "visible",
+   "uv": [
+    155.0,
+    587.0
+   ],
+   "field_xy": [
+    1.5409,
+    0.8461
+   ]
+  },
+  {
+   "frame": 2417,
+   "moment": 21,
+   "state": "visible",
+   "uv": [
+    155.0,
+    585.0
+   ],
+   "field_xy": [
+    1.5097,
+    0.8703
+   ]
+  },
+  {
+   "frame": 2515,
+   "moment": 22,
+   "state": "visible",
+   "uv": [
+    296.0,
+    496.0
+   ],
+   "field_xy": [
+    2.3454,
+    2.7442
+   ]
+  },
+  {
+   "frame": 2626,
+   "moment": 23,
+   "state": "visible",
+   "uv": [
+    372.0,
+    367.0
+   ],
+   "field_xy": [
+    0.9499,
+    5.8758
+   ]
+  },
+  {
+   "frame": 2760,
+   "moment": 24,
+   "state": "visible",
+   "uv": [
+    410.0,
+    340.0
+   ],
+   "field_xy": [
+    0.9491,
+    6.8385
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 2934,
+   "moment": 25,
+   "state": "visible",
+   "uv": [
+    400.0,
+    357.0
+   ],
+   "field_xy": [
+    1.232,
+    6.2248
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3022,
+   "moment": 26,
+   "state": "visible",
+   "uv": [
+    468.0,
+    327.0
+   ],
+   "field_xy": [
+    1.7385,
+    7.3376
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3103,
+   "moment": 27,
+   "state": "visible",
+   "uv": [
+    470.0,
+    325.0
+   ],
+   "field_xy": [
+    1.7225,
+    7.4176
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3201,
+   "moment": 28,
+   "state": "visible",
+   "uv": [
+    430.0,
+    342.0
+   ],
+   "field_xy": [
+    1.4101,
+    6.7644
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3334,
+   "moment": 29,
+   "state": "visible",
+   "uv": [
+    422.0,
+    340.0
+   ],
+   "field_xy": [
+    1.1947,
+    6.8385
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3463,
+   "moment": 30,
+   "state": "visible",
+   "uv": [
+    430.0,
+    335.0
+   ],
+   "field_xy": [
+    1.212,
+    7.0294
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3551,
+   "moment": 31,
+   "state": "visible",
+   "uv": [
+    430.0,
+    338.0
+   ],
+   "field_xy": [
+    1.2982,
+    6.9142
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3697,
+   "moment": 32,
+   "state": "visible",
+   "uv": [
+    470.0,
+    322.0
+   ],
+   "field_xy": [
+    1.6392,
+    7.5407
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3759,
+   "moment": 33,
+   "state": "visible",
+   "uv": [
+    462.0,
+    325.0
+   ],
+   "field_xy": [
+    1.5659,
+    7.4202
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3833,
+   "moment": 34,
+   "state": "visible",
+   "uv": [
+    438.0,
+    352.0
+   ],
+   "field_xy": [
+    1.8238,
+    6.4109
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3901,
+   "moment": 35,
+   "state": "visible",
+   "uv": [
+    310.0,
+    542.0
+   ],
+   "field_xy": [
+    3.1805,
+    2.0974
+   ]
+  },
+  {
+   "frame": 3962,
+   "moment": 36,
+   "state": "visible",
+   "uv": [
+    170.0,
+    622.0
+   ],
+   "field_xy": [
+    2.271,
+    0.5376
+   ]
+  },
+  {
+   "frame": 4154,
+   "moment": 37,
+   "state": "visible",
+   "uv": [
+    187.0,
+    542.0
+   ],
+   "field_xy": [
+    1.3569,
+    1.6112
+   ]
+  },
+  {
+   "frame": 4241,
+   "moment": 38,
+   "state": "visible",
+   "uv": [
+    480.0,
+    632.0
+   ],
+   "field_xy": [
+    5.616,
+    1.4762
+   ]
+  },
+  {
+   "frame": 4331,
+   "moment": 39,
+   "state": "visible",
+   "uv": [
+    652.0,
+    642.0
+   ],
+   "field_xy": [
+    6.9201,
+    1.64
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 4493,
+   "moment": 40,
+   "state": "visible",
+   "uv": [
+    1357.0,
+    540.0
+   ],
+   "field_xy": [
+    12.0198,
+    2.9402
+   ]
+  }
+ ]
+}

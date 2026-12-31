@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026milsu",
+  "match_key": "2026milsu_qm60",
+  "alliances": {
+    "red": [
+      6077,
+      9733,
+      4392
+    ],
+    "blue": [
+      10589,
+      5216,
+      3536
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "VmY33N69x_Y",
+    "fingerprint": "95155729:fdc548b5e657a532",
+    "fps": 60,
+    "frame_count": 12865
+  },
+  "clock": {
+    "start_frame": 350,
+    "auto_end_frame": 1552,
+    "teleop_frame": 1794,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

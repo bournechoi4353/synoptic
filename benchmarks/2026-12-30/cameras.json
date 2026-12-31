@@ -1,0 +1,60 @@
+{
+ "2025txcle_qm37": {
+  "note": "full 1920x1080 picture; subtract picture_row_offset from a pixel row before using cy. Lens: r = a (1 + k1 a^2 + k2 a^4 + k3 a^6), a = angle to the axis.",
+  "picture_row_offset": 256,
+  "camera_position_m": [
+   9.0,
+   -2.087,
+   3.686
+  ],
+  "model": "kannala_brandt_fisheye",
+  "rvec": [
+   1.9897019550475268,
+   0.030400114148893334,
+   0.0014033642341797698
+  ],
+  "tvec": [
+   -9.009038575468937,
+   2.3188291422599314,
+   3.5225724908427627
+  ],
+  "fx": 832.9465417027902,
+  "fy": 832.9465417027902,
+  "cx": 970.7856225322925,
+  "cy": 123.00566625168724,
+  "k": [
+   -0.021957716235579287,
+   -0.02202836802343029,
+   0.0
+  ]
+ },
+ "2026milsu_qm60": {
+  "note": "full 1920x1080 picture; subtract picture_row_offset from a pixel row before using cy. Lens: r = a (1 + k1 a^2 + k2 a^4 + k3 a^6), a = angle to the axis.",
+  "picture_row_offset": 540,
+  "camera_position_m": [
+   8.516,
+   -14.796,
+   8.241
+  ],
+  "model": "kannala_brandt_fisheye",
+  "rvec": [
+   1.9598982555576643,
+   0.013749395523615949,
+   -0.00558643773807812
+  ],
+  "tvec": [
+   -8.35467748353286,
+   1.952289549860329,
+   16.904624108235026
+  ],
+  "fx": 1581.0504204530555,
+  "fy": 1557.9966341328452,
+  "cx": 948.9382635593353,
+  "cy": 233.60495600080986,
+  "k": [
+   0.11411603682021425,
+   2.29125586591163,
+   -3.8175410399639356
+  ]
+ }
+}
