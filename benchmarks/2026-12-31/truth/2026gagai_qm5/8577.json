@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "match_key": "2026gagai_qm5",
+ "event_key": "2026gagai",
+ "team": "8577",
+ "alliance": "red",
+ "station": 3,
+ "video": {
+  "youtube_key": "2qmwUE_LdZ4",
+  "fingerprint": "58873094:3460ca132425d7b8",
+  "fps": 29.97,
+  "frame_count": 6746,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 5,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 156,
+   "moment": 1,
+   "state": "unknown"
+  },
+  {
+   "frame": 512,
+   "moment": 2,
+   "state": "unknown"
+  },
+  {
+   "frame": 963,
+   "moment": 3,
+   "state": "unknown"
+  },
+  {
+   "frame": 1186,
+   "moment": 4,
+   "state": "unknown"
+  },
+  {
+   "frame": 1438,
+   "moment": 5,
+   "state": "unknown"
+  },
+  {
+   "frame": 1735,
+   "moment": 6,
+   "state": "unknown"
+  },
+  {
+   "frame": 3078,
+   "moment": 7,
+   "state": "unknown"
+  },
+  {
+   "frame": 3339,
+   "moment": 8,
+   "state": "unknown"
+  },
+  {
+   "frame": 3459,
+   "moment": 9,
+   "state": "unknown"
+  },
+  {
+   "frame": 3756,
+   "moment": 10,
+   "state": "unknown"
+  },
+  {
+   "frame": 4152,
+   "moment": 11,
+   "state": "unknown"
+  },
+  {
+   "frame": 4555,
+   "moment": 12,
+   "state": "unknown"
+  }
+ ]
+}

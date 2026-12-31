@@ -1,0 +1,140 @@
+{
+ "schema": 1,
+ "match_key": "2026orwil_qm18",
+ "event_key": "2026orwil",
+ "team": "4662",
+ "alliance": "blue",
+ "station": 3,
+ "video": {
+  "youtube_key": "VMssIiHW7vk",
+  "fingerprint": "115324519:e895c5ff18f47a03",
+  "fps": 60,
+  "frame_count": 12865,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 366,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 1359,
+   "moment": 1,
+   "state": "visible",
+   "uv": [
+    1450.0,
+    413.0
+   ],
+   "field_xy": [
+    3.46,
+    4.04
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 1776,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    1452.0,
+    413.0
+   ],
+   "field_xy": [
+    3.44,
+    4.04
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 2086,
+   "moment": 3,
+   "state": "visible",
+   "uv": [
+    980.0,
+    350.0
+   ],
+   "field_xy": [
+    8.11,
+    3.12
+   ]
+  },
+  {
+   "frame": 2368,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    785.0,
+    235.0
+   ],
+   "field_xy": [
+    10.48,
+    0.41
+   ]
+  },
+  {
+   "frame": 3255,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    995.0,
+    280.0
+   ],
+   "field_xy": [
+    7.94,
+    1.63
+   ]
+  },
+  {
+   "frame": 3582,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    750.0,
+    243.0
+   ],
+   "field_xy": [
+    10.88,
+    0.61
+   ]
+  },
+  {
+   "frame": 5841,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    187.0,
+    512.0
+   ],
+   "field_xy": [
+    15.77,
+    5.61
+   ]
+  },
+  {
+   "frame": 6563,
+   "moment": 8,
+   "state": "unknown"
+  },
+  {
+   "frame": 7018,
+   "moment": 9,
+   "state": "unknown"
+  },
+  {
+   "frame": 7582,
+   "moment": 10,
+   "state": "unknown"
+  },
+  {
+   "frame": 8195,
+   "moment": 11,
+   "state": "unknown"
+  },
+  {
+   "frame": 9796,
+   "moment": 12,
+   "state": "unknown"
+  }
+ ]
+}

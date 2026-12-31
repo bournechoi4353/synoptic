@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026ctwat",
+  "match_key": "2026ctwat_qm54",
+  "alliances": {
+    "red": [
+      11409,
+      2064,
+      230
+    ],
+    "blue": [
+      10245,
+      173,
+      558
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "s37_nmPQvoQ",
+    "fingerprint": "109054084:40ade12ff6e16cb4",
+    "fps": 58,
+    "frame_count": 12436
+  },
+  "clock": {
+    "start_frame": 350,
+    "auto_end_frame": 1514,
+    "teleop_frame": 1746,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

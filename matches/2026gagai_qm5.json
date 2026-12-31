@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026gagai",
+  "match_key": "2026gagai_qm5",
+  "alliances": {
+    "red": [
+      8080,
+      4509,
+      8577
+    ],
+    "blue": [
+      8849,
+      4459,
+      1833
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "2qmwUE_LdZ4",
+    "fingerprint": "58873094:3460ca132425d7b8",
+    "fps": 29.97,
+    "frame_count": 6746
+  },
+  "clock": {
+    "start_frame": 5,
+    "auto_end_frame": 605,
+    "teleop_frame": 725,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

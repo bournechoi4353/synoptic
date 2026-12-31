@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026njski",
+  "match_key": "2026njski_qm1",
+  "alliances": {
+    "red": [
+      2191,
+      4361,
+      3314
+    ],
+    "blue": [
+      428,
+      5895,
+      3340
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "NULqz10x3lw",
+    "fingerprint": "92860709:cfc828ab25a8ab0b",
+    "fps": 59.9401,
+    "frame_count": 12685
+  },
+  "clock": {
+    "start_frame": 0,
+    "auto_end_frame": 1164,
+    "teleop_frame": 1400,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

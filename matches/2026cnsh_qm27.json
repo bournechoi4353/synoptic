@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026cnsh",
+  "match_key": "2026cnsh_qm27",
+  "alliances": {
+    "red": [
+      6353,
+      8810,
+      10131
+    ],
+    "blue": [
+      8011,
+      6766,
+      11319
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "4v9Uf-4-BAk",
+    "fingerprint": "41980343:d64f15ef2dc66d52",
+    "fps": 26.853,
+    "frame_count": 5774
+  },
+  "clock": {
+    "start_frame": 164,
+    "auto_end_frame": 703,
+    "teleop_frame": 810,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

@@ -1,0 +1,182 @@
+{
+ "schema": 1,
+ "match_key": "2026mibro_qm58",
+ "event_key": "2026mibro",
+ "team": "2834",
+ "alliance": "red",
+ "station": 2,
+ "video": {
+  "youtube_key": "tEDIJ19q_Ts",
+  "fingerprint": "72611230:d59808953c767f77",
+  "fps": 60,
+  "frame_count": 12864,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 370,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 1010,
+   "moment": 1,
+   "state": "visible",
+   "uv": [
+    1453.0,
+    713.0
+   ],
+   "field_xy": [
+    14.09,
+    3.49
+   ]
+  },
+  {
+   "frame": 1411,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    1445.0,
+    710.0
+   ],
+   "field_xy": [
+    14.03,
+    3.59
+   ]
+  },
+  {
+   "frame": 2175,
+   "moment": 3,
+   "state": "visible",
+   "uv": [
+    1104.0,
+    691.0
+   ],
+   "field_xy": [
+    9.92,
+    4.15
+   ]
+  },
+  {
+   "frame": 2484,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    1047.0,
+    749.0
+   ],
+   "field_xy": [
+    9.1,
+    2.26
+   ]
+  },
+  {
+   "frame": 2830,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    1297.0,
+    799.0
+   ],
+   "field_xy": [
+    11.64,
+    0.99
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 4754,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    597.0,
+    799.0
+   ],
+   "field_xy": [
+    4.34,
+    0.89
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 5601,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    735.0,
+    813.0
+   ],
+   "field_xy": [
+    5.83,
+    0.57
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 5870,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    980.0,
+    813.0
+   ],
+   "field_xy": [
+    8.33,
+    0.59
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 7490,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    757.0,
+    773.0
+   ],
+   "field_xy": [
+    5.9,
+    1.56
+   ]
+  },
+  {
+   "frame": 7938,
+   "moment": 10,
+   "state": "visible",
+   "uv": [
+    755.0,
+    773.0
+   ],
+   "field_xy": [
+    5.88,
+    1.56
+   ]
+  },
+  {
+   "frame": 8485,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    757.0,
+    773.0
+   ],
+   "field_xy": [
+    5.9,
+    1.56
+   ]
+  },
+  {
+   "frame": 9809,
+   "moment": 12,
+   "state": "visible",
+   "uv": [
+    755.0,
+    777.0
+   ],
+   "field_xy": [
+    5.9,
+    1.45
+   ]
+  }
+ ]
+}

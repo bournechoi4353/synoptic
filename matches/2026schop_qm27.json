@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026schop",
+  "match_key": "2026schop_qm27",
+  "alliances": {
+    "red": [
+      10388,
+      1293,
+      2815
+    ],
+    "blue": [
+      5484,
+      8575,
+      9477
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "ZemBMSaZPk8",
+    "fingerprint": "52507265:736b1a3495e4cfff",
+    "fps": 30,
+    "frame_count": 12137
+  },
+  "clock": {
+    "start_frame": 60,
+    "auto_end_frame": 658,
+    "teleop_frame": 781,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

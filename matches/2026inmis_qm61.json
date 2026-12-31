@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026inmis",
+  "match_key": "2026inmis_qm61",
+  "alliances": {
+    "red": [
+      8431,
+      45,
+      6721
+    ],
+    "blue": [
+      7457,
+      10332,
+      5402
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "-jlN-s9xHy0",
+    "fingerprint": "63029595:814a03270737d9d1",
+    "fps": 60,
+    "frame_count": 11640
+  },
+  "clock": {
+    "start_frame": 340,
+    "auto_end_frame": 1540,
+    "teleop_frame": 1780,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

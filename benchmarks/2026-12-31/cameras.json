@@ -1,0 +1,681 @@
+{
+ "2026tuis5_qm11": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": false,
+   "end_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    0.0012106095528251317,
+    -2.637487540518159,
+    1.7095226766918137
+   ],
+   "tvec": [
+    8.238759824747026,
+    -1.9735834909486516,
+    24.291235255771042
+   ],
+   "fx": 1938.1450230015503,
+   "fy": 1930.2700643353364,
+   "cx": 972.4228284512579,
+   "cy": 353.3686054266036,
+   "k": [
+    0.34060037724270203,
+    -0.7105459738462189,
+    2.0420568546966074
+   ],
+   "camera_position_m": [
+    8.255579773988016,
+    22.97845589351309,
+    8.103843090905595
+   ]
+  }
+ },
+ "2026cosp_qm28": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": true,
+   "end_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.9464956983902413,
+    0.014749615518625164,
+    -0.007524875858257559
+   ],
+   "tvec": [
+    -8.17093725129564,
+    0.5923274228244391,
+    6.963287889566433
+   ],
+   "fx": 1245.5338689810494,
+   "fy": 1277.4434424104516,
+   "cx": 948.5489964970694,
+   "cy": 396.72756314420894,
+   "k": [
+    0.1118542388699921,
+    0.3174268124464431,
+    0.07142383839637
+   ],
+   "camera_position_m": [
+    8.252000422144588,
+    -6.145568811235653,
+    3.1207240494340907
+   ]
+  }
+ },
+ "2026inmis_qm61": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 256,
+   "bar": "large_full_top",
+   "bar_swap": true,
+   "end_views": false,
+   "side_views": false,
+   "field_rows": [
+    256,
+    736
+   ]
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.9278438558250093,
+    0.005033012303217565,
+    0.04401727260713862
+   ],
+   "tvec": [
+    -8.627977898095246,
+    1.4126952088907732,
+    10.886202840305797
+   ],
+   "fx": 1658.6395444052832,
+   "fy": 1667.376048258617,
+   "cx": 990.9788325230309,
+   "cy": 221.03037904164304,
+   "k": [
+    -0.01189935366526098,
+    -0.6848511860316235,
+    1.4193110241805527
+   ],
+   "camera_position_m": [
+    8.277889427566757,
+    -9.85557246124459,
+    5.412149363206895
+   ]
+  }
+ },
+ "2026isde2_qm44": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": true,
+   "end_views": false
+  },
+  "video_size": [
+   1280,
+   720
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    2.0078894453978404,
+    -0.02212962674632251,
+    0.007863613044210632
+   ],
+   "tvec": [
+    -7.731778366405909,
+    2.783798381778569,
+    15.841634446476798
+   ],
+   "fx": 1803.0135251037057,
+   "fy": 1775.7676813140704,
+   "cx": 977.5985882714158,
+   "cy": 194.03832745828166,
+   "k": [
+    0.13436577449324202,
+    1.3914484080738743,
+    -0.9333075152533099
+   ],
+   "camera_position_m": [
+    7.51760310383262,
+    -13.319865227949125,
+    9.19533283551681
+   ]
+  }
+ },
+ "2026mibro_qm58": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 400,
+   "bar": "large_full_top",
+   "bar_swap": true,
+   "end_views": false,
+   "side_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.8005017901511313,
+    0.011690212339003745,
+    -0.007136909767227082
+   ],
+   "tvec": [
+    -8.096314163849538,
+    3.3156488943421123,
+    13.680172678327402
+   ],
+   "fx": 1378.6007329903562,
+   "fy": 1367.6185716451284,
+   "cx": 956.575324127231,
+   "cy": 112.0731573062207,
+   "k": [
+    0.44373024387767535,
+    -0.3847397312253515,
+    1.0723777310684408
+   ],
+   "camera_position_m": [
+    8.235164186000178,
+    -12.469139698165058,
+    6.355594477027505
+   ]
+  }
+ },
+ "2026ausc_qm30": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 0,
+   "bar": "large",
+   "bar_swap": false,
+   "end_views": false,
+   "side_views": false,
+   "field_rows": [
+    0,
+    355
+   ]
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    0.030567436835087343,
+    2.59774523890946,
+    -1.7244772171910654
+   ],
+   "tvec": [
+    8.56906164233387,
+    -2.710747772032219,
+    26.6699230442554
+   ],
+   "fx": 2088.517360378805,
+   "fy": 2107.475127586353,
+   "cx": 935.0587565536496,
+   "cy": 377.6405010150598,
+   "k": [
+    0.17082425567293907,
+    -1.0967063077846073,
+    3.4405304369099072
+   ],
+   "camera_position_m": [
+    9.383563047549542,
+    25.367472508655037,
+    7.778293460360962
+   ]
+  }
+ },
+ "2026schop_qm27": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 285,
+   "bar": "large",
+   "bar_swap": false,
+   "end_views": true,
+   "field_rows": [
+    388,
+    825
+   ],
+   "views_rows": [
+    0,
+    335
+   ]
+  },
+  "video_size": [
+   1280,
+   720
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    -0.022076078266709865,
+    2.2437554028648057,
+    -2.195751313147166
+   ],
+   "tvec": [
+    9.754531114808177,
+    5.706038645933044,
+    21.4880709453848
+   ],
+   "fx": 1425.6371650219594,
+   "fy": 1426.8092514060859,
+   "cx": 796.15302623775,
+   "cy": -162.2024017676179,
+   "k": [
+    0.3204959378980146,
+    0.13083040758926043,
+    0.13071268186964977
+   ],
+   "camera_position_m": [
+    9.640676295299148,
+    21.442718198767047,
+    6.059219757531007
+   ]
+  }
+ },
+ "2026cnsh_qm27": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": true,
+   "end_views": false
+  },
+  "video_size": [
+   1280,
+   720
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.971582664596691,
+    -0.020553212640020038,
+    -0.0327549614747203
+   ],
+   "tvec": [
+    -8.193330078313004,
+    3.1177504899237074,
+    6.01104225991978
+   ],
+   "fx": 816.0781400841273,
+   "fy": 816.2714024217476,
+   "cx": 979.8535138369688,
+   "cy": 176.18573935224956,
+   "k": [
+    0.29118673811924006,
+    0.08608976196703721,
+    -0.030244703676243528
+   ],
+   "camera_position_m": [
+    8.36293074519543,
+    -4.310634764347152,
+    4.94605622891778
+   ]
+  }
+ },
+ "2026njski_qm1": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 285,
+   "bar": "large",
+   "bar_swap": true,
+   "end_views": false,
+   "side_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.6869194498018472,
+    -0.04826078318637701,
+    0.03097537054910402
+   ],
+   "tvec": [
+    -8.929904123068678,
+    2.493513152876546,
+    10.738240462990232
+   ],
+   "fx": 1410.5277973991604,
+   "fy": 1431.0363771152338,
+   "cx": 1033.4294561489926,
+   "cy": 211.15623971811294,
+   "k": [
+    0.08837303678924655,
+    -0.25160543402917973,
+    0.30173966030866944
+   ],
+   "camera_position_m": [
+    8.427637504076916,
+    -10.810960119244005,
+    3.656319342147224
+   ]
+  }
+ },
+ "2026ctwat_qm54": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": true,
+   "end_views": false,
+   "side_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.9317248809668577,
+    -0.01754178282787906,
+    -0.009582981167617759
+   ],
+   "tvec": [
+    -8.341468117920341,
+    1.4961895124364157,
+    6.027713732547801
+   ],
+   "fx": 1259.4098456255556,
+   "fy": 1247.634467682114,
+   "cx": 983.169873810444,
+   "cy": 385.8009026137082,
+   "k": [
+    -0.010617584437484806,
+    0.8001993804155892,
+    -0.5546457020483175
+   ],
+   "camera_position_m": [
+    8.354842682278864,
+    -5.174625813496685,
+    3.4017433332949647
+   ]
+  }
+ },
+ "2026gagai_qm5": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 285,
+   "bar": "large",
+   "bar_swap": false,
+   "end_views": false,
+   "side_views": false,
+   "field_rows": [
+    406,
+    825
+   ]
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    -0.008319326260108131,
+    2.4602826632299912,
+    -1.9505852402024761
+   ],
+   "tvec": [
+    8.722216175236506,
+    0.6807483574509179,
+    21.20006290236159
+   ],
+   "fx": 1414.843629727475,
+   "fy": 1374.5302036216344,
+   "cx": 926.078974908236,
+   "cy": 241.1950941008838,
+   "k": [
+    0.3301362266037923,
+    -0.9963011251173172,
+    2.076828666484599
+   ],
+   "camera_position_m": [
+    8.687006278990545,
+    20.51212356130593,
+    5.456358612876772
+   ]
+  }
+ },
+ "2026brsp_qm29": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": true,
+   "end_views": false,
+   "side_views": false,
+   "field_rows": [
+    160,
+    670
+   ]
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.8102138234912781,
+    -0.007507311607141,
+    -0.010111578251655326
+   ],
+   "tvec": [
+    -8.450094866825696,
+    1.10727311376068,
+    13.854695895341397
+   ],
+   "fx": 1641.0472469168417,
+   "fy": 1637.1284989542316,
+   "cx": 959.7175430593121,
+   "cy": 416.3378995358817,
+   "k": [
+    0.06348532596406047,
+    0.637533439140288,
+    -0.19545441341868533
+   ],
+   "camera_position_m": [
+    8.501201944468859,
+    -13.194337857113617,
+    4.268696448671229
+   ]
+  }
+ },
+ "2026orwil_qm18": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_tall": [
+    170,
+    790
+   ],
+   "bar": "large",
+   "bar_swap": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    0.0014002306035051826,
+    2.8201227355397296,
+    -1.3565398766818486
+   ],
+   "tvec": [
+    8.091234779987651,
+    -3.4935507117476545,
+    13.19133068330621
+   ],
+   "fx": 934.5433735982707,
+   "fy": 995.222487771296,
+   "cx": 977.6443578629072,
+   "cy": 312.829587666512,
+   "k": [
+    -0.017405075527079913,
+    0.12452192351234326,
+    -0.08093358412536562
+   ],
+   "camera_position_m": [
+    8.224790807614314,
+    12.437040789531453,
+    5.418211384514661
+   ]
+  }
+ },
+ "2026ncpem_qm17": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 285,
+   "bar": "large",
+   "bar_swap": false,
+   "end_views": false,
+   "side_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    -0.05833142358805319,
+    -2.4832882241996224,
+    1.9764490816767781
+   ],
+   "tvec": [
+    7.555914755326042,
+    -0.030282125289863637,
+    26.978300743937897
+   ],
+   "fx": 2004.159382429148,
+   "fy": 2005.7204577423522,
+   "cx": 985.9242226027758,
+   "cy": 233.13576284461396,
+   "k": [
+    0.23987778466318427,
+    0.7462650977858104,
+    -0.803078725168167
+   ],
+   "camera_position_m": [
+    8.855331502850845,
+    25.893678053269646,
+    6.001834442523808
+   ]
+  }
+ },
+ "2026vache_qm20": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 285,
+   "bar": "large",
+   "bar_swap": true,
+   "end_views": false,
+   "side_views": false,
+   "field_rows": [
+    356,
+    825
+   ]
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    1.763905181943864,
+    0.014989975547322234,
+    -0.0189917981986384
+   ],
+   "tvec": [
+    -8.08745245919031,
+    1.9624465800945716,
+    7.740244875022949
+   ],
+   "fx": 775.8082423996631,
+   "fy": 775.8958861389287,
+   "cx": 913.2284966872295,
+   "cy": 333.683126754903,
+   "k": [
+    0.36655043113178054,
+    0.07525583872717026,
+    0.10655401937939502
+   ],
+   "camera_position_m": [
+    8.25037034875906,
+    -7.050439684959532,
+    3.3752279836734553
+   ]
+  }
+ },
+ "2026qcmo_qm5": {
+  "note": "Camera in the picture as Vision Scout moves it (see broadcast). uv in the truth files are pixels of the whole 1920x1080 picture.",
+  "broadcast": {
+   "field_y0": 160,
+   "bar": "small_top",
+   "bar_swap": true,
+   "end_views": false
+  },
+  "video_size": [
+   1920,
+   1080
+  ],
+  "camera": {
+   "model": "kannala_brandt_fisheye",
+   "rvec": [
+    2.0724529770618974,
+    0.012170069630133744,
+    -0.037420010051088005
+   ],
+   "tvec": [
+    -8.095552877337804,
+    0.2966394453730257,
+    6.5248464740294905
+   ],
+   "fx": 1259.193551852326,
+   "fy": 1269.6898257477708,
+   "cx": 929.0761121621938,
+   "cy": 408.2975777781984,
+   "k": [
+    0.054121902177905114,
+    0.7364612911162681,
+    -0.5231648202380375
+   ],
+   "camera_position_m": [
+    8.301369591459165,
+    -5.376440975174509,
+    3.2219153009414034
+   ]
+  }
+ }
+}

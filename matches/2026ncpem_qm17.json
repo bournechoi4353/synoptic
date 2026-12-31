@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026ncpem",
+  "match_key": "2026ncpem_qm17",
+  "alliances": {
+    "red": [
+      3893,
+      9005,
+      4534
+    ],
+    "blue": [
+      3336,
+      9198,
+      9789
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "EvzobQHguDc",
+    "fingerprint": "109249620:7d086039d69dd536",
+    "fps": 29.97,
+    "frame_count": 5983
+  },
+  "clock": {
+    "start_frame": 176,
+    "auto_end_frame": 775,
+    "teleop_frame": 895,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

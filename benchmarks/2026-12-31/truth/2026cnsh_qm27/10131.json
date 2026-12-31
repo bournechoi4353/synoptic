@@ -1,0 +1,149 @@
+{
+ "schema": 1,
+ "match_key": "2026cnsh_qm27",
+ "event_key": "2026cnsh",
+ "team": "10131",
+ "alliance": "red",
+ "station": 3,
+ "video": {
+  "youtube_key": "4v9Uf-4-BAk",
+  "fingerprint": "41980343:d64f15ef2dc66d52",
+  "fps": 26.853,
+  "frame_count": 5774,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 164,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 479,
+   "moment": 1,
+   "state": "unknown"
+  },
+  {
+   "frame": 742,
+   "moment": 2,
+   "state": "unknown"
+  },
+  {
+   "frame": 852,
+   "moment": 3,
+   "state": "unknown"
+  },
+  {
+   "frame": 1021,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    822.0,
+    435.0
+   ],
+   "field_xy": [
+    6.31,
+    4.2
+   ]
+  },
+  {
+   "frame": 1229,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    1090.0,
+    372.0
+   ],
+   "field_xy": [
+    9.7,
+    5.72
+   ]
+  },
+  {
+   "frame": 1989,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    1420.0,
+    325.0
+   ],
+   "field_xy": [
+    14.88,
+    7.0
+   ]
+  },
+  {
+   "frame": 2415,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    1422.0,
+    412.0
+   ],
+   "field_xy": [
+    13.56,
+    4.32
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3298,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    1415.0,
+    403.0
+   ],
+   "field_xy": [
+    13.59,
+    4.55
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3413,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    1510.0,
+    372.0
+   ],
+   "field_xy": [
+    15.27,
+    5.32
+   ]
+  },
+  {
+   "frame": 3601,
+   "moment": 10,
+   "state": "visible",
+   "uv": [
+    1400.0,
+    313.0
+   ],
+   "field_xy": [
+    14.81,
+    7.51
+   ]
+  },
+  {
+   "frame": 3793,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    1425.0,
+    405.0
+   ],
+   "field_xy": [
+    13.69,
+    4.49
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 4460,
+   "moment": 12,
+   "state": "unknown"
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026tuis5",
+  "match_key": "2026tuis5_qm11",
+  "alliances": {
+    "red": [
+      9043,
+      9264,
+      10425
+    ],
+    "blue": [
+      11389,
+      8092,
+      10692
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "nZmg-44hagE",
+    "fingerprint": "80109142:c3e46beb2c1aa06c",
+    "fps": 60,
+    "frame_count": 12865
+  },
+  "clock": {
+    "start_frame": 376,
+    "auto_end_frame": 1578,
+    "teleop_frame": 1818,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026isde2",
+  "match_key": "2026isde2_qm44",
+  "alliances": {
+    "red": [
+      2212,
+      5928,
+      7177
+    ],
+    "blue": [
+      1942,
+      1937,
+      4744
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "dGMNzW_weuU",
+    "fingerprint": "107082234:6f7e937effb65bea",
+    "fps": 30,
+    "frame_count": 15570
+  },
+  "clock": {
+    "start_frame": 7974,
+    "auto_end_frame": 8573,
+    "teleop_frame": 8664,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

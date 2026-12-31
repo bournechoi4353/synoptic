@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026ausc",
+  "match_key": "2026ausc_qm30",
+  "alliances": {
+    "red": [
+      9574,
+      6476,
+      5331
+    ],
+    "blue": [
+      11379,
+      9433,
+      7113
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "JfdpWsXZ3dw",
+    "fingerprint": "88389650:1e4485710d221c93",
+    "fps": 60,
+    "frame_count": 12869
+  },
+  "clock": {
+    "start_frame": 394,
+    "auto_end_frame": 1596,
+    "teleop_frame": 1838,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

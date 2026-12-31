@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026qcmo",
+  "match_key": "2026qcmo_qm5",
+  "alliances": {
+    "red": [
+      6869,
+      3532,
+      3985
+    ],
+    "blue": [
+      5800,
+      8224,
+      5618
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "igdcdSpzmOM",
+    "fingerprint": "109008718:394f17238241b491",
+    "fps": 60,
+    "frame_count": 12869
+  },
+  "clock": {
+    "start_frame": 284,
+    "auto_end_frame": 1520,
+    "teleop_frame": 1766,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

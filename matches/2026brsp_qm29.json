@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026brsp",
+  "match_key": "2026brsp_qm29",
+  "alliances": {
+    "red": [
+      9175,
+      10298,
+      9178
+    ],
+    "blue": [
+      9657,
+      9168,
+      9486
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "eCvtGIXgkc0",
+    "fingerprint": "78711036:98d96bed2e909c50",
+    "fps": 29.97,
+    "frame_count": 6430
+  },
+  "clock": {
+    "start_frame": 206,
+    "auto_end_frame": 813,
+    "teleop_frame": 934,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

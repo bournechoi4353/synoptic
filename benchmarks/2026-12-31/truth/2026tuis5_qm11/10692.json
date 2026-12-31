@@ -1,0 +1,82 @@
+{
+ "schema": 1,
+ "match_key": "2026tuis5_qm11",
+ "event_key": "2026tuis5",
+ "team": "10692",
+ "alliance": "blue",
+ "station": 3,
+ "video": {
+  "youtube_key": "nZmg-44hagE",
+  "fingerprint": "80109142:c3e46beb2c1aa06c",
+  "fps": 60,
+  "frame_count": 12865,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 376,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 1401,
+   "moment": 1,
+   "state": "unknown"
+  },
+  {
+   "frame": 3055,
+   "moment": 2,
+   "state": "unknown"
+  },
+  {
+   "frame": 5141,
+   "moment": 3,
+   "state": "unknown"
+  },
+  {
+   "frame": 6022,
+   "moment": 4,
+   "state": "unknown"
+  },
+  {
+   "frame": 6647,
+   "moment": 5,
+   "state": "unknown"
+  },
+  {
+   "frame": 6988,
+   "moment": 6,
+   "state": "unknown"
+  },
+  {
+   "frame": 7269,
+   "moment": 7,
+   "state": "unknown"
+  },
+  {
+   "frame": 7560,
+   "moment": 8,
+   "state": "unknown"
+  },
+  {
+   "frame": 8346,
+   "moment": 9,
+   "state": "unknown"
+  },
+  {
+   "frame": 8794,
+   "moment": 10,
+   "state": "unknown"
+  },
+  {
+   "frame": 9254,
+   "moment": 11,
+   "state": "unknown"
+  },
+  {
+   "frame": 9533,
+   "moment": 12,
+   "state": "unknown"
+  }
+ ]
+}

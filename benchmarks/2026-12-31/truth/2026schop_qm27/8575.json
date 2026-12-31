@@ -1,0 +1,179 @@
+{
+ "schema": 1,
+ "match_key": "2026schop_qm27",
+ "event_key": "2026schop",
+ "team": "8575",
+ "alliance": "blue",
+ "station": 2,
+ "video": {
+  "youtube_key": "ZemBMSaZPk8",
+  "fingerprint": "52507265:736b1a3495e4cfff",
+  "fps": 30,
+  "frame_count": 12137,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 60,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 254,
+   "moment": 1,
+   "state": "visible",
+   "uv": [
+    970.0,
+    537.0
+   ],
+   "field_xy": [
+    7.4,
+    2.44
+   ]
+  },
+  {
+   "frame": 1173,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    876.0,
+    592.0
+   ],
+   "field_xy": [
+    8.77,
+    4.6
+   ]
+  },
+  {
+   "frame": 1299,
+   "moment": 3,
+   "state": "visible",
+   "uv": [
+    887.0,
+    598.0
+   ],
+   "field_xy": [
+    8.65,
+    4.8
+   ]
+  },
+  {
+   "frame": 1426,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    885.0,
+    598.0
+   ],
+   "field_xy": [
+    8.67,
+    4.8
+   ]
+  },
+  {
+   "frame": 2195,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    870.0,
+    600.0
+   ],
+   "field_xy": [
+    8.85,
+    4.87
+   ]
+  },
+  {
+   "frame": 2597,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    928.0,
+    600.0
+   ],
+   "field_xy": [
+    8.17,
+    4.84
+   ]
+  },
+  {
+   "frame": 2834,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    935.0,
+    605.0
+   ],
+   "field_xy": [
+    8.1,
+    5.0
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3079,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    885.0,
+    588.0
+   ],
+   "field_xy": [
+    8.65,
+    4.46
+   ]
+  },
+  {
+   "frame": 3562,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    1385.0,
+    572.0
+   ],
+   "field_xy": [
+    2.33,
+    3.64
+   ]
+  },
+  {
+   "frame": 3849,
+   "moment": 10,
+   "state": "visible",
+   "uv": [
+    1435.0,
+    545.0
+   ],
+   "field_xy": [
+    1.21,
+    2.52
+   ]
+  },
+  {
+   "frame": 4145,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    1415.0,
+    510.0
+   ],
+   "field_xy": [
+    0.8,
+    0.91
+   ]
+  },
+  {
+   "frame": 4497,
+   "moment": 12,
+   "state": "visible",
+   "uv": [
+    1570.0,
+    630.0
+   ],
+   "field_xy": [
+    1.02,
+    5.51
+   ]
+  }
+ ]
+}

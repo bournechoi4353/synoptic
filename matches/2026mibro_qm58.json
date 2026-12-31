@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026mibro",
+  "match_key": "2026mibro_qm58",
+  "alliances": {
+    "red": [
+      8124,
+      2834,
+      5498
+    ],
+    "blue": [
+      815,
+      6528,
+      8179
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "tEDIJ19q_Ts",
+    "fingerprint": "72611230:d59808953c767f77",
+    "fps": 60,
+    "frame_count": 12864
+  },
+  "clock": {
+    "start_frame": 370,
+    "auto_end_frame": 1580,
+    "teleop_frame": 1820,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

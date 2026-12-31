@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026vache",
+  "match_key": "2026vache_qm20",
+  "alliances": {
+    "red": [
+      11252,
+      620,
+      4286
+    ],
+    "blue": [
+      2363,
+      4099,
+      611
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "qAeblHEyva0",
+    "fingerprint": "79986187:2cdeec8662794d4f",
+    "fps": 60,
+    "frame_count": 12871
+  },
+  "clock": {
+    "start_frame": 378,
+    "auto_end_frame": 1586,
+    "teleop_frame": 1828,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

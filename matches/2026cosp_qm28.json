@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026cosp",
+  "match_key": "2026cosp_qm28",
+  "alliances": {
+    "red": [
+      9068,
+      2996,
+      4293
+    ],
+    "blue": [
+      8044,
+      9134,
+      9501
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "nTq4MwKgXY8",
+    "fingerprint": "141505517:554bf178b7a1f8ea",
+    "fps": 60,
+    "frame_count": 12869
+  },
+  "clock": {
+    "start_frame": 406,
+    "auto_end_frame": 1618,
+    "teleop_frame": 1862,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

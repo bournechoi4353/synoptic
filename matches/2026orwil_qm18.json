@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026orwil",
+  "match_key": "2026orwil_qm18",
+  "alliances": {
+    "red": [
+      4488,
+      847,
+      5975
+    ],
+    "blue": [
+      1425,
+      3663,
+      4662
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "VMssIiHW7vk",
+    "fingerprint": "115324519:e895c5ff18f47a03",
+    "fps": 60,
+    "frame_count": 12865
+  },
+  "clock": {
+    "start_frame": 366,
+    "auto_end_frame": 1572,
+    "teleop_frame": 1816,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}
