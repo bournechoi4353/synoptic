@@ -67,9 +67,26 @@ def finish(db, key, token, details):
                    (json.dumps(details), time.time() + 30, "error" not in details, key, token))
 
 
+def inspect_camera(request, out, parallax, log, deadline):
+    """Compare the main camera with Parallax's. Whatever happens here, the run goes on."""
+    try:
+        subprocess.run([sys.executable, "-m", "synoptic.camera_check", str(request), str(out),
+                        *(["--parallax", str(parallax)] if parallax else [])],
+                       env=dict(os.environ, HF_HUB_OFFLINE="1"), stdout=log, stderr=subprocess.STDOUT,
+                       timeout=max(1, min(600, (deadline - time.monotonic()) / 2)))
+    except (OSError, subprocess.SubprocessError):
+        pass  # the check writes a verdict before it starts Parallax
+    try:
+        result = json.loads((out / "camera_check.json").read_text())
+        return {k: result[k] for k in ("verdict", "reason", "gap", "robots", "tag_search", "picture", "movement")}
+    except (OSError, ValueError, KeyError) as exc:
+        return dict(verdict="look at it", reason=f"the camera check did not run ({exc})")
+
+
 def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2_planning=False,
             corner_fill=False, gap_only=False, min_gap_s=.5, event_calibration=False,
-            recovery=False, recovery_cache=None, s4_crossings=False, combined=False):
+            recovery=False, recovery_cache=None, s4_crossings=False, combined=False,
+            check_camera=False):
     profile = COMBINED if combined else None
     require(not combined or (fast and v2_planning and gap_only and min_gap_s == 2
                              and event_calibration), "wrong combined settings")
@@ -109,6 +126,9 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
                               sha256(Path(__file__).with_name("recheck.py"))])
     if s4_crossings:
         version = identifier([version, "s4_crossings", sha256(Path(__file__).with_name("crossings.py"))])
+    if check_camera:
+        version = identifier([version, "camera_check", PARALLAX_REV if cascade_root else None,
+                              sha256(Path(__file__).with_name("camera_check.py"))])
     with db:
         db.execute("UPDATE workspace SET snapshot=json_set(snapshot,'$.pipeline',?) WHERE id=1",
                    (version,))
@@ -119,6 +139,7 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
             continue
         relative = Path("runs") / key / token
         out = root / relative
+        check = None
         try:
             out.mkdir(parents=True)
             if profile:
@@ -145,13 +166,20 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
             path.write_text(json.dumps(request))
             with (out / "worker.log").open("wb") as log:
                 deadline = time.monotonic() + timeout
-                subprocess.run([sys.executable, "-m", "synoptic.crabbots", str(code), str(data),
-                                *(["--cascade", str(cascade_root)] if cascade_root else []),
-                                *(["--v2-planning"] if v2_planning else []),
-                                *(["--export-clock"] if corner_fill or (recovery and not recovery_cache) else []),
-                                *(["--fast"] if fast else []), str(path), str(out)],
-                               stdout=log, stderr=subprocess.STDOUT,
-                               timeout=timeout, check=True)
+                try:
+                    subprocess.run([sys.executable, "-m", "synoptic.crabbots", str(code), str(data),
+                                    *(["--cascade", str(cascade_root)] if cascade_root else []),
+                                    *(["--v2-planning"] if v2_planning else []),
+                                    *(["--export-clock"] if corner_fill or (recovery and not recovery_cache) else []),
+                                    *(["--check-camera"] if check_camera else []),
+                                    *(["--fast"] if fast else []), str(path), str(out)],
+                                   stdout=log, stderr=subprocess.STDOUT,
+                                   timeout=timeout, check=True)
+                finally:
+                    if (out / "camera.json").exists():
+                        check = inspect_camera(path, out, cascade_root, log, deadline)
+                        print(f"{request['match']['match_key']}: camera {check['verdict']}. "
+                              f"{check['reason']}", flush=True)
                 def stage(*command):
                     subprocess.run([sys.executable, "-m", *command],
                                    env=dict(os.environ, HF_HUB_OFFLINE="1"), stdout=log,
@@ -174,6 +202,8 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
             require(sha256(Path(request["path"])) == request["sha256"], "source changed")
         except Exception as exc:
             details = {"error": str(exc)}
+        if check:
+            details["camera_check"] = check
         finish(db, key, token, dict(details, run=relative.as_posix()))
         break  # publish before taking another job; allow a fresh scan between jobs
 

@@ -40,8 +40,26 @@ def link_models(src, dst):
         dst.symlink_to(src, target_is_directory=True)
 
 
+def first_camera(found, reader, field, cfg, out):
+    """Refit the camera to the tags and save it for the check, also when there is none."""
+    from . import camera_check
+    note = "too few field points agree"
+    image = reader.frame_at(min(60., reader.duration_s / 2)).image
+    if found is not None:
+        try:
+            found, note = camera_check.tag_search(found, reader, field, cfg.calibration.min_inliers)
+        except Exception as exc:
+            note = f"first camera kept: the tag search failed ({exc})"
+        image = found[1]
+    checked = dict(camera=found and camera_check.crabbots_view(found[0][0], found[0][2]),
+                   note=note, field=camera_check.field_data(field), robots=[])
+    camera_check.save(out, image, checked)
+    print(f"Tag search: {note}", flush=True)
+    return found, checked
+
+
 def run(root, data, request, out, fast=False, export_clock=False, cascade_root=None,
-        v2_planning=False):
+        v2_planning=False, check_camera=False):
     require(not v2_planning or cascade_root, "--v2-planning requires --cascade")
     start = time.monotonic()
     video = Path(request["path"])
@@ -95,6 +113,8 @@ def run(root, data, request, out, fast=False, export_clock=False, cascade_root=N
     reader = VideoReader(video)
     model = YOLO(str(data / "models/keypoints/v3b/best.pt"))
     found = calibrate_video(model, reader, 60., keypoint_names(_keypoint_fields(args)), field)
+    if check_camera:
+        found, checked = first_camera(found, reader, field, cfg, out)
     require(found is not None, "no automatic field calibration")
     (camera, rms, region, used), image, at = found
     require(rms <= cfg.calibration.max_reproj_px and len(used) >= 6, "poor calibration")
@@ -124,8 +144,15 @@ def run(root, data, request, out, fast=False, export_clock=False, cascade_root=N
     # The upstream scalar override forces a fixed pause. Inject the complete
     # clock only in this isolated worker, leaving the checkout unchanged.
     models = cascade.install(pipeline, cascade_root, v2_planning) if cascade_root else nullcontext()
-    with patch.object(pipeline, "match_clock", return_value=aligned), models as metrics:
+    watch = nullcontext()
+    if check_camera:
+        from . import camera_check
+        boxes = camera_check.Boxes(pipeline._on_overlay, .3)
+        watch = patch.object(pipeline, "_on_overlay", boxes)
+    with patch.object(pipeline, "match_clock", return_value=aligned), models as metrics, watch:
         meta = pipeline.run_match(cfg, season, field, roster, video, out, render=False)
+    if check_camera:
+        camera_check.save(out, image, dict(checked, robots=boxes.sample()))
     require(meta["space"] == "field", "no field projection")
     if export_clock:
         import pyarrow.parquet as pq
@@ -160,9 +187,11 @@ if __name__ == "__main__":
                         help="use Parallax S1 with Crabbots v6 fallback and S4 appearance")
     parser.add_argument("--v2-planning", action="store_true",
                         help="use Crabbots v2 for planning and reserve S4 for identity with --cascade")
+    parser.add_argument("--check-camera", action="store_true",
+                        help="refit the camera to the AprilTags and save it for synoptic.camera_check")
     for name in ("root", "data", "request", "out"):
         parser.add_argument(name, type=Path)
     args = parser.parse_args()
     run(args.root.resolve(), args.data.resolve(), json.loads(args.request.read_text()),
         args.out.resolve(), args.fast, args.export_clock, args.cascade and args.cascade.resolve(),
-        args.v2_planning)
+        args.v2_planning, args.check_camera)

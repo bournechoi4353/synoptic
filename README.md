@@ -169,6 +169,36 @@ This option requires Crabbots' offline tracking configuration. Check
 `embeddings` and `s4_seconds` cover S4 calls, which in this mode run
 only during the second pass. Call times are included in the job duration.
 
+### Check the main camera
+
+Add `--check-camera` to refit the main camera to the AprilTags and compare it with a second tool:
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --cascade PARALLAX --check-camera
+```
+
+After the first camera step the worker runs Crabbots' own tag search. It keeps the new
+camera only when at least eight tags spread over the picture support it and no single
+tag decides it. Parallax then sets up the same view, and both cameras must put the
+field floor in the same place. The verdict is one of two:
+
+- **confirmed**: both agree, at most 0.3 m apart in the middle and at most 10 % of the floor over 0.5 m.
+- **look at it**: they differ, one is missing, or robots stand outside the field or have an
+  impossible width. `camera_check.jpg` shows the field lines of both cameras on one picture.
+
+Every five seconds the check also compares the main picture with the one the camera was set
+on, and with the tracker's own correction in `homography.json`. If the camera moved and the
+tracker did not follow, the reason names the time from which it no longer fits. Cuts, replays
+and the end of the broadcast cannot be compared and are skipped.
+
+A verdict never stops a run. It is in `camera_check.json`, `worker.log`, `event.json` and
+the match table. Without `--cascade` the tag search still runs, and the verdict says that
+Parallax is missing. The option has its own cache key; without it nothing changes.
+
+Pixel errors are not used, because wrong cameras can have small ones. The check cannot see
+a mistake that both tools share exactly, for example tags that hang in the wrong place.
+Field size, tags and lines come from the season's files of both tools.
+
 ### Fill gaps from Parallax corner cameras
 
 Use `--gap-only` to schedule the Parallax RT-DETR corner detector from the

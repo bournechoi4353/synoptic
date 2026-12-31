@@ -121,6 +121,11 @@ def dashboard(state):
         cells.extend([", ".join(show(v["type"] + ":" + v["key"]) for v in match["videos"]),
                       match["footage"]])
         analysis = ", ".join(v["status"] for v in match.get("analyses", {}).values())
+        for view in match.get("analyses", {}).values():
+            if check := view.get("camera_check"):
+                analysis += f' · camera: {escape(check["verdict"])}. {escape(check["reason"])}'
+                if check.get("picture"):
+                    analysis += f' <a href="{escape(view["run"])}/{check["picture"]}">Picture</a>'
         if match.get("cached"):
             analysis += " · cached results"
         if match.get("report_error"):
@@ -184,7 +189,8 @@ def run(args):
                            getattr(args, "corner_fill", False), getattr(args, "gap_only", False),
                            getattr(args, "min_gap_s", .5), getattr(args, "event_calibration", False),
                            getattr(args, "recovery", False), getattr(args, "recovery_cache", None),
-                           getattr(args, "s4_crossings", False), getattr(args, "combined_20261229", False))
+                           getattr(args, "s4_crossings", False), getattr(args, "combined_20261229", False),
+                           getattr(args, "check_camera", False))
         worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         insights = strategy.build(root, state)
@@ -245,6 +251,8 @@ def main():
                         help="match S4 appearance over teammate crossing sequences with --recovery")
     parser.add_argument("--parallax-run", type=Path, action="append",
                         help="completed Parallax run with floor_fuel.json.gz; repeat per match")
+    parser.add_argument("--check-camera", action="store_true",
+                        help="refit the main camera to the AprilTags and compare it with Parallax's")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--fast", action="store_true", help="experimental 10 fps, no detector TTA")
     parser.add_argument("--combined-20261229", action="store_true",
@@ -259,6 +267,8 @@ def main():
         args.min_gap_s = .5
     if args.cascade and not args.worker:
         parser.error("--cascade requires --worker CRABBOTS DATA")
+    if args.check_camera and not args.worker:
+        parser.error("--check-camera requires --worker CRABBOTS DATA")
     if args.v2_planning and not args.cascade:
         parser.error("--v2-planning requires --cascade")
     if args.corner_fill and not args.cascade:
