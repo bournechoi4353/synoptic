@@ -38,16 +38,23 @@ All 16 matches together, 886 marks in play time:
 | Version | Right ≤1 m | Wrong ≤1 m | Unnamed | Missed | Right ≤0.5 m |
 |---|---:|---:|---:|---:|---:|
 | Vision Scout | 794 (89.6%) | 2 | 82 | 8 | 749 (84.5%) |
+| Vision Scout with Crabbots' camera | 789 (89.1%) | 1 | 83 | 13 | 735 (83.0%) |
 | Vision Scout with Crabbots' detectors | 796 (89.8%) | 1 | 86 | 3 | 757 (85.4%) |
 | Crabbots | 832 (93.9%) | 6 | 31 | 17 | 804 (90.7%) |
 | Vision Scout, best guesses | 870 (98.2%) | 8 | 0 | 8 | 814 (91.9%) |
+| Vision Scout with Crabbots' camera, best guesses | 860 (97.1%) | 13 | 0 | 13 | 795 (89.7%) |
 | Vision Scout with Crabbots' detectors, best guesses | 875 (98.8%) | 8 | 0 | 3 | 831 (93.8%) |
 
 - **Unnamed** means that the tool was not sure and gave no name. The best
   guesses fill these in. Crabbots gives no separate guesses.
-- **Not the same start.** Both Vision Scout versions got help by hand with the
-  screen layout and the camera where they needed it. Crabbots set up its own
-  camera in all 16 matches.
+- **Not the same start.** Vision Scout and the version with Crabbots' detectors got
+  help by hand with the screen layout and the camera where they needed it. Crabbots
+  set up its own camera in all 16 matches.
+- **With Crabbots' camera** Vision Scout needed no camera or layout made by hand,
+  and was nearly as good. One match (2026orwil_qm18) was refused at first and counts
+  with a small repair of the lens formula, made before its score was known. In Brazil
+  the start time came from Crabbots too.
+  [How to run it](../../experimental/vision-scout-camera/README.md).
 - **Versions:** [Vision Scout](https://github.com/jonathannorris/frc-vision-scout)
   `f8e478d`, and Crabbots Scout by FRC 12126 at `903736e` with its public models
   at `340fade`, default settings.
@@ -76,7 +83,8 @@ All 16 matches together, 886 marks in play time:
 - **One match per region** says little about a region.
 - **Moments, not tracks.** They cannot show how long a swap lasts.
 - **The cameras were fitted by the same agent.** Vision Scout's results use them,
-  so camera errors do not show there. Crabbots uses its own.
+  so camera errors do not show there. Crabbots and the version with its camera do
+  not use them.
 - **Mid-Atlantic starts before its video.** `start_frame` is set to 0. The match
   began about 0.6 seconds earlier.
 - **After tuning on them,** count them as development matches.

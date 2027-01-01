@@ -1,7 +1,7 @@
 """Score tracks at the marked moments with Synoptic's own evaluator.
 
   python benchmarks/2026-12-31/check.py
-      scores the three sets of positions in tracks/ and compares them with results.csv
+      scores the four sets of positions in tracks/ and compares them with results.csv
   python benchmarks/2026-12-31/check.py --tracks 2026tuis5_qm11 PATH/tracks.csv
       scores another run on the same video (a full Crabbots-style tracks.csv)
 
@@ -16,7 +16,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 MATCHES = sorted(p.name for p in (HERE / "truth").iterdir())
-VERSIONS = ("vision-scout", "vision-scout-crabbots-detectors", "crabbots")
+VERSIONS = ("vision-scout", "vision-scout-crabbots-camera", "vision-scout-crabbots-detectors", "crabbots")
 COUNTS = ("samples", "correct", "wrong", "unnamed", "missed")
 
 
