@@ -1,0 +1,22 @@
+set,marks,seen,read,moments
+blind,as made,blinking,blinking,28
+blind,as made,e-stop,e-stop,4
+blind,as made,solid,solid,240
+first,as made,blinking,blinking,16
+first,as made,blinking,solid,2
+first,as made,e-stop,e-stop,3
+first,as made,off,off,42
+first,as made,off,solid,5
+first,as made,solid,blinking,13
+first,as made,solid,e-stop,4
+first,as made,solid,not readable,6
+first,as made,solid,off,6
+first,as made,solid,solid,417
+first,corrected,blinking,blinking,29
+first,corrected,blinking,off,1
+first,corrected,blinking,solid,2
+first,corrected,e-stop,e-stop,7
+first,corrected,off,off,42
+first,corrected,solid,not readable,6
+first,corrected,solid,off,5
+first,corrected,solid,solid,422

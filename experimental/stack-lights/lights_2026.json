@@ -1,0 +1,14 @@
+{
+ "_doc": "Middle of the two alliance lamps of each team's light, in metres: x = 0 at the blue wall, y = 0 at the right corner of that wall seen from blue. Station numbers are the team order on The Blue Alliance. Sideways: the middle of each station, from the game manual and the places of the tags. Height and depth: fitted to 30 lights picked by eye in 6 matches, the rest was a few cm. The amber lamp is about 0.1 m lower.",
+ "season": 2026,
+ "blue": {
+  "1": [-0.062, 7.116, 1.848],
+  "2": [-0.062, 5.276, 1.848],
+  "3": [-0.062, 2.166, 1.848]
+ },
+ "red": {
+  "1": [16.603, 0.953, 1.848],
+  "2": [16.603, 2.793, 1.848],
+  "3": [16.603, 5.903, 1.848]
+ }
+}
