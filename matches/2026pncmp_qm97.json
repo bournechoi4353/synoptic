@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026pncmp",
+  "match_key": "2026pncmp_qm97",
+  "alliances": {
+    "red": [
+      2521,
+      753,
+      1778
+    ],
+    "blue": [
+      10416,
+      2910,
+      2522
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "FZrjYhndQdY",
+    "fingerprint": "86109867:79b4e98eec0e5d59",
+    "fps": 60,
+    "frame_count": 12865
+  },
+  "clock": {
+    "start_frame": 366,
+    "auto_end_frame": 1568,
+    "teleop_frame": 1810,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

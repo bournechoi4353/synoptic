@@ -1,0 +1,183 @@
+{
+ "schema": 1,
+ "match_key": "2026mslr_qm22",
+ "event_key": "2026mslr",
+ "team": "11345",
+ "alliance": "blue",
+ "station": 1,
+ "video": {
+  "youtube_key": "fGm_gQlbJYk",
+  "fingerprint": "106824589:8eaae407f679554d",
+  "fps": 59.9401,
+  "frame_count": 12854,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 366,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 812,
+   "moment": 1,
+   "state": "visible",
+   "uv": [
+    315.0,
+    540.0
+   ],
+   "field_xy": [
+    2.82,
+    4.26
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 1467,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    315.0,
+    540.0
+   ],
+   "field_xy": [
+    2.82,
+    4.26
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 1936,
+   "moment": 3,
+   "state": "visible",
+   "uv": [
+    315.0,
+    540.0
+   ],
+   "field_xy": [
+    2.82,
+    4.26
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 6023,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    1130.0,
+    492.0
+   ],
+   "field_xy": [
+    9.85,
+    6.79
+   ]
+  },
+  {
+   "frame": 6361,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    808.0,
+    476.0
+   ],
+   "field_xy": [
+    6.53,
+    7.57
+   ]
+  },
+  {
+   "frame": 6980,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    1170.0,
+    517.0
+   ],
+   "field_xy": [
+    10.05,
+    5.53
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 7262,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    1020.0,
+    538.0
+   ],
+   "field_xy": [
+    8.67,
+    4.58
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 7826,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    720.0,
+    618.0
+   ],
+   "field_xy": [
+    6.68,
+    2.12
+   ]
+  },
+  {
+   "frame": 8208,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    1128.0,
+    487.0
+   ],
+   "field_xy": [
+    9.87,
+    7.08
+   ]
+  },
+  {
+   "frame": 8623,
+   "moment": 10,
+   "state": "estimated",
+   "uv": [
+    205.0,
+    1012.0
+   ],
+   "field_xy": [
+    2.55,
+    6.94
+   ]
+  },
+  {
+   "frame": 8975,
+   "moment": 11,
+   "state": "estimated",
+   "uv": [
+    275.0,
+    1012.0
+   ],
+   "field_xy": [
+    3.0,
+    5.96
+   ]
+  },
+  {
+   "frame": 9728,
+   "moment": 12,
+   "state": "estimated",
+   "uv": [
+    245.0,
+    1007.0
+   ],
+   "field_xy": [
+    3.12,
+    7.14
+   ]
+  }
+ ]
+}

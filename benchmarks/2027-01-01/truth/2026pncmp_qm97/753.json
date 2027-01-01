@@ -1,0 +1,155 @@
+{
+ "schema": 1,
+ "match_key": "2026pncmp_qm97",
+ "event_key": "2026pncmp",
+ "team": "753",
+ "alliance": "red",
+ "station": 2,
+ "video": {
+  "youtube_key": "FZrjYhndQdY",
+  "fingerprint": "86109867:79b4e98eec0e5d59",
+  "fps": 60,
+  "frame_count": 12865,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 366,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 1004,
+   "moment": 1,
+   "state": "unknown"
+  },
+  {
+   "frame": 2644,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    736.0,
+    248.0
+   ],
+   "field_xy": [
+    9.9,
+    3.17
+   ]
+  },
+  {
+   "frame": 3552,
+   "moment": 3,
+   "state": "visible",
+   "uv": [
+    308.0,
+    390.0
+   ],
+   "field_xy": [
+    13.74,
+    4.85
+   ]
+  },
+  {
+   "frame": 4692,
+   "moment": 4,
+   "state": "visible",
+   "uv": [
+    518.0,
+    413.0
+   ],
+   "field_xy": [
+    11.56,
+    5.15
+   ]
+  },
+  {
+   "frame": 6318,
+   "moment": 5,
+   "state": "estimated",
+   "uv": [
+    850.0,
+    125.0
+   ],
+   "field_xy": [
+    8.86,
+    1.17
+   ]
+  },
+  {
+   "frame": 6766,
+   "moment": 6,
+   "state": "unknown"
+  },
+  {
+   "frame": 7685,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    735.0,
+    180.0
+   ],
+   "field_xy": [
+    10.03,
+    2.09
+   ]
+  },
+  {
+   "frame": 8310,
+   "moment": 8,
+   "state": "unknown"
+  },
+  {
+   "frame": 8874,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    624.0,
+    248.0
+   ],
+   "field_xy": [
+    11.01,
+    3.09
+   ]
+  },
+  {
+   "frame": 9176,
+   "moment": 10,
+   "state": "visible",
+   "uv": [
+    365.0,
+    255.0
+   ],
+   "field_xy": [
+    13.86,
+    3.0
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 9766,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    310.0,
+    225.0
+   ],
+   "field_xy": [
+    14.79,
+    2.44
+   ]
+  },
+  {
+   "frame": 10076,
+   "moment": 12,
+   "state": "visible",
+   "uv": [
+    340.0,
+    240.0
+   ],
+   "field_xy": [
+    14.28,
+    2.73
+   ]
+  }
+ ]
+}

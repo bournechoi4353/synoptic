@@ -1,0 +1,139 @@
+{
+ "schema": 1,
+ "match_key": "2026pncmp_qm97",
+ "event_key": "2026pncmp",
+ "team": "2910",
+ "alliance": "blue",
+ "station": 2,
+ "video": {
+  "youtube_key": "FZrjYhndQdY",
+  "fingerprint": "86109867:79b4e98eec0e5d59",
+  "fps": 60,
+  "frame_count": 12865,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 366,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 1004,
+   "moment": 1,
+   "state": "unknown"
+  },
+  {
+   "frame": 2644,
+   "moment": 2,
+   "state": "visible",
+   "uv": [
+    870.0,
+    660.0
+   ],
+   "field_xy": [
+    8.63,
+    7.42
+   ],
+   "partly_hidden": true
+  },
+  {
+   "frame": 3552,
+   "moment": 3,
+   "state": "unknown"
+  },
+  {
+   "frame": 4692,
+   "moment": 4,
+   "state": "unknown"
+  },
+  {
+   "frame": 6318,
+   "moment": 5,
+   "state": "visible",
+   "uv": [
+    835.0,
+    215.0
+   ],
+   "field_xy": [
+    8.97,
+    2.74
+   ]
+  },
+  {
+   "frame": 6766,
+   "moment": 6,
+   "state": "visible",
+   "uv": [
+    1690.0,
+    550.0
+   ],
+   "field_xy": [
+    2.26,
+    7.38
+   ]
+  },
+  {
+   "frame": 7685,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    1718.0,
+    442.0
+   ],
+   "field_xy": [
+    1.3,
+    6.39
+   ]
+  },
+  {
+   "frame": 8310,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    630.0,
+    405.0
+   ],
+   "field_xy": [
+    10.6,
+    5.09
+   ]
+  },
+  {
+   "frame": 8874,
+   "moment": 9,
+   "state": "unknown"
+  },
+  {
+   "frame": 9176,
+   "moment": 10,
+   "state": "unknown"
+  },
+  {
+   "frame": 9766,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    1580.0,
+    490.0
+   ],
+   "field_xy": [
+    3.0,
+    6.64
+   ]
+  },
+  {
+   "frame": 10076,
+   "moment": 12,
+   "state": "visible",
+   "uv": [
+    1535.0,
+    585.0
+   ],
+   "field_xy": [
+    3.8,
+    7.41
+   ]
+  }
+ ]
+}

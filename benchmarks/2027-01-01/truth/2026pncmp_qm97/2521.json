@@ -1,0 +1,147 @@
+{
+ "schema": 1,
+ "match_key": "2026pncmp_qm97",
+ "event_key": "2026pncmp",
+ "team": "2521",
+ "alliance": "red",
+ "station": 1,
+ "video": {
+  "youtube_key": "FZrjYhndQdY",
+  "fingerprint": "86109867:79b4e98eec0e5d59",
+  "fps": 60,
+  "frame_count": 12865,
+  "width": 1920,
+  "height": 1080
+ },
+ "match_t0_frame": 366,
+ "annotator": "AI agent, by eye; not checked by a person",
+ "click_height_m": 0.12,
+ "sampling": "12 random moments, not a whole track",
+ "keyframes": [
+  {
+   "frame": 1004,
+   "moment": 1,
+   "state": "visible",
+   "uv": [
+    339.0,
+    460.0
+   ],
+   "field_xy": [
+    13.1,
+    5.64
+   ]
+  },
+  {
+   "frame": 2644,
+   "moment": 2,
+   "state": "unknown"
+  },
+  {
+   "frame": 3552,
+   "moment": 3,
+   "state": "unknown"
+  },
+  {
+   "frame": 4692,
+   "moment": 4,
+   "state": "estimated",
+   "uv": [
+    1415.0,
+    140.0
+   ],
+   "field_xy": [
+    2.53,
+    1.8
+   ]
+  },
+  {
+   "frame": 6318,
+   "moment": 5,
+   "state": "unknown"
+  },
+  {
+   "frame": 6766,
+   "moment": 6,
+   "state": "unknown"
+  },
+  {
+   "frame": 7685,
+   "moment": 7,
+   "state": "visible",
+   "uv": [
+    1630.0,
+    413.0
+   ],
+   "field_xy": [
+    2.07,
+    5.94
+   ]
+  },
+  {
+   "frame": 8310,
+   "moment": 8,
+   "state": "visible",
+   "uv": [
+    1466.0,
+    301.0
+   ],
+   "field_xy": [
+    3.1,
+    4.41
+   ]
+  },
+  {
+   "frame": 8874,
+   "moment": 9,
+   "state": "visible",
+   "uv": [
+    765.0,
+    384.0
+   ],
+   "field_xy": [
+    9.49,
+    4.91
+   ]
+  },
+  {
+   "frame": 9176,
+   "moment": 10,
+   "state": "visible",
+   "uv": [
+    530.0,
+    495.0
+   ],
+   "field_xy": [
+    11.26,
+    5.98
+   ]
+  },
+  {
+   "frame": 9766,
+   "moment": 11,
+   "state": "visible",
+   "uv": [
+    341.0,
+    337.0
+   ],
+   "field_xy": [
+    13.65,
+    4.18
+   ]
+  },
+  {
+   "frame": 10076,
+   "moment": 12,
+   "state": "visible",
+   "uv": [
+    590.0,
+    200.0
+   ],
+   "field_xy": [
+    11.53,
+    2.3
+   ],
+   "partly_hidden": true
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026mslr",
+  "match_key": "2026mslr_qm22",
+  "alliances": {
+    "red": [
+      8808,
+      9503,
+      7474
+    ],
+    "blue": [
+      11345,
+      1912,
+      11107
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "fGm_gQlbJYk",
+    "fingerprint": "106824589:8eaae407f679554d",
+    "fps": 59.9401,
+    "frame_count": 12854
+  },
+  "clock": {
+    "start_frame": 366,
+    "auto_end_frame": 1576,
+    "teleop_frame": 1818,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

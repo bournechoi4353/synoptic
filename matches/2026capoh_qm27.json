@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026capoh",
+  "match_key": "2026capoh_qm27",
+  "alliances": {
+    "red": [
+      5805,
+      3128,
+      3328
+    ],
+    "blue": [
+      3020,
+      4019,
+      4079
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "N5cBbWbO8EY",
+    "fingerprint": "100000049:34049ca433904711",
+    "fps": 60,
+    "frame_count": 12872
+  },
+  "clock": {
+    "start_frame": 384,
+    "auto_end_frame": 1596,
+    "teleop_frame": 1840,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}

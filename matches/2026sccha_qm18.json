@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "season": 2026,
+  "event_key": "2026sccha",
+  "match_key": "2026sccha_qm18",
+  "alliances": {
+    "red": [
+      6366,
+      4451,
+      11424
+    ],
+    "blue": [
+      10231,
+      11254,
+      1648
+    ]
+  },
+  "field_m": [
+    16.541,
+    8.069
+  ],
+  "video": {
+    "youtube_key": "doKSFBjh6sc",
+    "fingerprint": "54529411:9fe6e8260041d8ba",
+    "fps": 30,
+    "frame_count": 8491
+  },
+  "clock": {
+    "start_frame": 11,
+    "auto_end_frame": 615,
+    "teleop_frame": 733,
+    "auto_s": 20,
+    "teleop_s": 140
+  }
+}
