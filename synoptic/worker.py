@@ -10,7 +10,7 @@ import sys
 import time
 import uuid
 
-from . import cascade
+from . import cascade, gap_fill
 from .contract import number, require
 from .fusion import fuse, normalize
 from .models import COMBINED, CRABBOTS, CRABBOTS_REV, PARALLAX, PARALLAX_REV, main_pins, sha256
@@ -86,7 +86,7 @@ def inspect_camera(request, out, parallax, log, deadline):
 def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2_planning=False,
             corner_fill=False, gap_only=False, min_gap_s=.5, event_calibration=False,
             recovery=False, recovery_cache=None, s4_crossings=False, combined=False,
-            check_camera=False):
+            check_camera=False, fill_gaps=False):
     profile = COMBINED if combined else None
     require(not combined or (fast and v2_planning and gap_only and min_gap_s == 2
                              and event_calibration), "wrong combined settings")
@@ -129,6 +129,9 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
     if check_camera:
         version = identifier([version, "camera_check", PARALLAX_REV if cascade_root else None,
                               sha256(Path(__file__).with_name("camera_check.py"))])
+    if fill_gaps:
+        version = identifier([version, "fill_gaps", sha256(Path(gap_fill.__file__)),
+                              sha256(Path(__file__).with_name("corners.py"))])
     with db:
         db.execute("UPDATE workspace SET snapshot=json_set(snapshot,'$.pipeline',?) WHERE id=1",
                    (version,))
@@ -146,6 +149,8 @@ def process(db, root, state, runtime, timeout, fast=False, cascade_root=None, v2
                 request["profile"] = profile
             if cascade_root:
                 request["cascade"] = cascade.profile(v2_planning)
+            if fill_gaps:
+                request["fill_gaps"] = True
             if corner_fill:
                 request["corner_fill"] = True
             if gap_only:
@@ -216,8 +221,21 @@ def observations(root, match, record):
     points = json.loads((root / record["run"] / "observations.json").read_bytes())
     require(isinstance(points, list) and points and len(points) == record["observations"],
             "incomplete observations")
+    return check_points(points, match, record, ("observed",))
+
+
+def estimates(root, match, record):
+    if "gap_fill" not in record:
+        return []
+    points = json.loads((root / record["run"] / "filled.json").read_bytes())
+    require(isinstance(points, list) and len(points) == record["gap_fill"]["positions"],
+            "incomplete estimates")
+    return check_points(points, match, record, gap_fill.ESTIMATES)
+
+
+def check_points(points, match, record, sources):
     for p in points:
-        require(p["source"] == "observed" and type(p["frame"]) is int and p["frame"] >= 0
+        require(p["source"] in sources and type(p["frame"]) is int and p["frame"] >= 0
                 and isinstance(p["track"], str) and p["track"] and p["alliance"] in match["alliances"]
                 and (p["team"] is None or type(p["team"]) is int
                      and p["team"] in match["alliances"][p["alliance"]]),
@@ -262,17 +280,20 @@ def publish_match(db, root, match):
         except OSError:
             pass
     if not valid:
-        views = {}
+        views, filled = {}, {}
         for digest, record in list(ready.items()):
             try:
-                views[digest] = observations(root, match, record)
+                points, filled[digest] = observations(root, match, record), estimates(root, match, record)
+                views[digest] = points
             except ARTIFACT_ERRORS:
                 current[digest] = dict(current[digest], status="corrupt",
                                        error="Missing or invalid observations")
                 del ready[digest]
                 if digest in previous and previous[digest] != record:
                     try:
-                        views[digest] = observations(root, match, previous[digest])
+                        points = observations(root, match, previous[digest])
+                        filled[digest] = estimates(root, match, previous[digest])
+                        views[digest] = points
                         ready[digest] = previous[digest]
                     except ARTIFACT_ERRORS:
                         pass
@@ -285,6 +306,8 @@ def publish_match(db, root, match):
         count = sum(len(f["robots"]) for f in frames)
         named = sum(r["team"] is not None for f in frames for r in f["robots"])
         data = dict(match_key=key, views=ready, frames=frames, positions=count, named=named)
+        if any("gap_fill" in record for record in ready.values()):
+            data["filled"] = gap_fill.replay(frames, {k: filled[k] for k in views})
         hashes = []
         for path, content in ((paths, json.dumps(data, allow_nan=False)), (replay_path, replay(data))):
             tmp = path.with_suffix(f".{uuid.uuid4().hex}.tmp")
@@ -335,8 +358,17 @@ def publish(db, root, state):
             match["report_error"] = "Evidence unavailable"
 
 
+RINGS = """
+  for(const r of filled.get(tick)||[]){
+    const x=960*r.x_m/w,y=470*(1-r.y_m/h);
+    ctx.strokeStyle=ctx.fillStyle=r.alliance;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(x,y,20,0,7);ctx.stroke();
+    ctx.textAlign='center';ctx.fillText(r.team??'?',x,y+4);
+  }"""
+
+
 def replay(data):
-    return """<!doctype html><meta charset=utf-8><title>Synoptic replay</title>
+    html = """<!doctype html><meta charset=utf-8><title>Synoptic replay</title>
 <h1 id="title"></h1><p id="stats"></p>
 <canvas id="field" width="960" height="470" style="width:100%;background:#eee"></canvas>
 <input id="slider" type="range" min="0" style="width:90%"><output id="clock"></output>
@@ -357,3 +389,10 @@ slider.oninput=()=>{
     ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText(r.team??'?',x,y+4);
   }
 };slider.oninput();</script>"""
+    if "filled" in data:
+        html = (html.replace("Blank intervals have no observations.",
+                             "Rings are estimates between sightings, not observations. "
+                             "Blank means the position is unknown.", 1)
+                .replace("const [w,h]=", "const filled=new Map(data.filled.map(f=>[f.tick,f.robots]));\nconst [w,h]=", 1)
+                .replace("ctx.clearRect(0,0,960,470);", "ctx.clearRect(0,0,960,470);" + RINGS, 1))
+    return html

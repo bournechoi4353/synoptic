@@ -63,6 +63,9 @@ def normalize(request, out):
     elif corner_fill:
         from .corners import integrate
         tracks, corner_info = integrate(out, contract, tracks, result, Path(request["path"]))
+    if request.get("fill_gaps"):
+        from . import gap_fill
+        gap_info = gap_fill.integrate(out, contract, tracks)
     points = [asdict(p) for p in tracks if p.source == "observed"]
     require(points, "no calibrated observations")
     (out / "observations.json").write_text(json.dumps(points, allow_nan=False))
@@ -84,6 +87,8 @@ def normalize(request, out):
         details["seconds"] += recovered["seconds"]
         details["peak_allocated_bytes"] = max(details["peak_allocated_bytes"],
                                               recovered["peak_allocated_bytes"])
+    if request.get("fill_gaps"):
+        details["gap_fill"] = gap_info
     return details
 
 

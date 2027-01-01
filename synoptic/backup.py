@@ -14,10 +14,13 @@ from .models import sha256
 
 def artifacts(db):
     for (details,) in db.execute("SELECT details FROM analyses WHERE status='complete'"):
-        run = Path(json.loads(details)["run"])
+        record = json.loads(details)
+        run = Path(record["run"])
         require(len(run.parts) == 3 and run.parts[0] == "runs" and ".." not in run.parts,
                 "invalid run path")
         yield run / "observations.json"
+        if "gap_fill" in record:
+            yield run / "filled.json"
 
 
 def snapshot(source, destination, restore=False):

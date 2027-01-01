@@ -199,6 +199,34 @@ Pixel errors are not used, because wrong cameras can have small ones. The check 
 a mistake that both tools share exactly, for example tags that hang in the wrong place.
 Field size, tags and lines come from the season's files of both tools.
 
+### Estimate positions between sightings
+
+Add `--fill-gaps` to publish where a robot probably was while no camera saw it:
+
+```sh
+python -m synoptic.workspace local/cur-event --worker CRABBOTS DATA --fill-gaps
+```
+
+This runs last, after any corner fills, and uses no video, model or game data.
+
+| Time between two sightings | What is published |
+|---|---|
+| up to 2 s | the tracker's own estimate |
+| over 2 s, up to 5 s | a smooth curve that uses the robot's speed before and after the gap |
+| over 5 s | the same curve for the first and last 2.5 s, and no position in the middle |
+
+With a sighting on one side only, the tracker's estimate is kept for up to 2.5 s. A gap never
+spans the pause between autonomous and teleop. A curve that leaves the field or passes 6 m/s
+becomes the straight line between the two sightings. If that line needs more than 6 m/s too,
+the position is unknown.
+
+The estimates are in `filled.json` of the run and in a separate `filled` list of `paths.json`.
+They keep `source` `interpolated`, `held` or `coasting`, and the replay draws them as rings.
+`observations.json` and `frames` hold sightings only, so movement reports, actions and launch
+evidence do not use estimates. An unknown position has no row. The name of an estimate rests on
+the confidence of the nearest sighting. A robot can still be far from the curve:
+it is a guess, not a measurement. The option has its own cache key; without it the output stays the same.
+
 ### Fill gaps from Parallax corner cameras
 
 Use `--gap-only` to schedule the Parallax RT-DETR corner detector from the

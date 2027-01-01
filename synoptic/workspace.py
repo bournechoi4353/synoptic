@@ -190,7 +190,7 @@ def run(args):
                            getattr(args, "min_gap_s", .5), getattr(args, "event_calibration", False),
                            getattr(args, "recovery", False), getattr(args, "recovery_cache", None),
                            getattr(args, "s4_crossings", False), getattr(args, "combined_20261229", False),
-                           getattr(args, "check_camera", False))
+                           getattr(args, "check_camera", False), getattr(args, "fill_gaps", False))
         worker.publish(db, root, state)
         state["jobs"] = [dict(r) for r in db.execute("SELECT * FROM jobs ORDER BY sha256")]
         insights = strategy.build(root, state)
@@ -253,6 +253,8 @@ def main():
                         help="completed Parallax run with floor_fuel.json.gz; repeat per match")
     parser.add_argument("--check-camera", action="store_true",
                         help="refit the main camera to the AprilTags and compare it with Parallax's")
+    parser.add_argument("--fill-gaps", action="store_true",
+                        help="also publish estimates between sightings, marked as such")
     parser.add_argument("--timeout", type=int, default=1800)
     parser.add_argument("--fast", action="store_true", help="experimental 10 fps, no detector TTA")
     parser.add_argument("--combined-20261229", action="store_true",
@@ -269,6 +271,8 @@ def main():
         parser.error("--cascade requires --worker CRABBOTS DATA")
     if args.check_camera and not args.worker:
         parser.error("--check-camera requires --worker CRABBOTS DATA")
+    if args.fill_gaps and not args.worker:
+        parser.error("--fill-gaps requires --worker CRABBOTS DATA")
     if args.v2_planning and not args.cascade:
         parser.error("--v2-planning requires --cascade")
     if args.corner_fill and not args.cascade:
