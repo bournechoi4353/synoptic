@@ -1,0 +1,28 @@
+marks,match,track,marks,middle_m,90_percent_within_m,own_track_nearest
+marks,2023nyli2_qm72,as it comes,20,0.50,0.84,20
+marks,2023nyli2_qm72,corrected per event,20,0.50,0.84,20
+marks,2023nyli2_qm72,corrected with other marks,20,0.31,0.53,20
+marks,2023orsal_qm39,as it comes,26,0.54,0.97,26
+marks,2023orsal_qm39,corrected per event,26,0.37,0.70,26
+marks,2023orsal_qm39,corrected with other marks,26,0.34,0.57,26
+marks,2023wabon_qm15,as it comes,30,0.61,1.23,26
+marks,2023wabon_qm15,corrected per event,30,0.36,0.78,29
+marks,2023wabon_qm15,corrected with other marks,30,0.25,0.61,30
+marks,2024orsal_qm27,as it comes,29,0.43,0.76,29
+marks,2024orsal_qm27,corrected per event,29,0.37,0.66,29
+marks,2024orsal_qm27,corrected with other marks,29,0.36,0.57,29
+marks,2024orwil_qm66,as it comes,23,0.29,0.62,22
+marks,2024orwil_qm66,corrected per event,23,0.29,0.62,22
+marks,2024orwil_qm66,corrected with other marks,23,0.25,0.46,22
+marks,all,as it comes,128,0.44,0.97,123
+marks,all,corrected per event,128,0.37,0.77,126
+marks,all,corrected with other marks,128,0.30,0.57,127
+tracker,match,gaps,followed_%,right_%,wrong_%,filled_s,filled_mean_m,filled_over_1m_%
+tracker,2023wabon_qm15,as tracked,99.8,77.6,3.2,10,0.32,0.0
+tracker,2023wabon_qm15,--fill-gaps,99.4,77.6,3.2,10,0.34,0.0
+tracker,2024orsal_qm27,as tracked,93.0,92.6,0.1,76,0.62,7.0
+tracker,2024orsal_qm27,--fill-gaps,92.6,92.2,0.1,70,0.60,4.7
+tracker,2024orwil_qm66,as tracked,93.8,93.3,0.1,173,0.77,26.9
+tracker,2024orwil_qm66,--fill-gaps,95.2,94.8,0.0,168,0.56,17.0
+tracker,mean,as tracked,95.5,87.9,1.1,259,0.71,20.1
+tracker,mean,--fill-gaps,95.7,88.2,1.1,247,0.56,12.9
