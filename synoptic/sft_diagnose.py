@@ -4,7 +4,7 @@ import argparse
 from collections import Counter, defaultdict
 import hashlib
 import json
-from math import hypot, isfinite
+from math import ceil, hypot, isfinite
 from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
@@ -64,6 +64,28 @@ def diagnose(frames, rows, refs, roster, *, half_hits=None):
     return dict(groups=dict(bins), confusion_1m=dict(confusion))
 
 
+def miss_streaks(segments, refs, hits, *, fps):
+    """Anonymous half-meter misses, in samples of the 10 Hz development grid."""
+    lengths = []
+    for segment in segments:
+        active = {}
+        previous = None
+        for frame in segment:
+            # Allow fractional-rate rounding (e.g. 5 or 6 frames at 59.94 fps),
+            # but never bridge a missing sample on the 10 Hz grid.
+            if previous is not None and frame - previous > ceil(fps / 10):
+                lengths.extend(active.values())
+                active.clear()
+            previous = frame
+            missed = {robot.team for j, robot in enumerate(refs.get(frame, ()))
+                      if (frame, j) not in hits}
+            lengths.extend(active[team] for team in active.keys() - missed)
+            active = {team: active.get(team, 0) + 1 for team in missed}
+        lengths.extend(active.values())
+    return dict(longest_samples=max(lengths, default=0), missed_samples=sum(lengths),
+                runs_ge10=sum(n >= 10 for n in lengths),
+                samples_in_runs_ge10=sum(n for n in lengths if n >= 10))
+
 def pool(matches, decoder):
     """Pool integer counts, not match percentages or medians of offsets."""
     totals = Counter()
@@ -97,6 +119,7 @@ def audit(root, checkpoint, replays, output, decoders=("radial_center", "maxima_
     mirror = None
     raw_crop = None
     phases = None
+    mixture = None
     matches = {}
     replay_sha256 = {}
     for path in replays:
@@ -115,6 +138,17 @@ def audit(root, checkpoint, replays, output, decoders=("radial_center", "maxima_
             mirror = replay.get("mirror", False)
             raw_crop = replay.get("raw_crop", False)
             phases = replay.get("phases", False)
+            mixture = replay.get("mixture", False)
+            plate_samples = replay.get("plate_samples")
+            posts = replay.get("posts", False)
+        if not isinstance(posts, bool) or posts is not replay.get("posts", False):
+            raise ValueError("invalid or inconsistent posts challenge")
+        if (plate_samples != replay.get("plate_samples") or
+                (replay.get("plate_samples") is not None and
+                 (type(replay["plate_samples"]) is not int or not 0 <= replay["plate_samples"] <= 31))):
+            raise ValueError("invalid or inconsistent plate samples")
+        if not isinstance(mixture, bool) or mixture is not replay.get("mixture", False):
+            raise ValueError("invalid or inconsistent mixture")
         if not isinstance(phases, bool) or phases is not replay.get("phases", False):
             raise ValueError("invalid or inconsistent phases")
         if not isinstance(raw_crop, bool) or raw_crop is not replay.get("raw_crop", False):
@@ -135,10 +169,11 @@ def audit(root, checkpoint, replays, output, decoders=("radial_center", "maxima_
         matches[key] = {}
         hits = []
         for decoder in decoders:
-            matched = set() if paired else None
+            matched = set()
             report = diagnose(frames, replay["predictions"][decoder], refs, config["roster"],
                               half_hits=matched)
             hits.append(matched)
+            report["miss_streaks_0.5"] = miss_streaks(config["index"], refs, matched, fps=config["fps"])
             totals = report["groups"]["all"]
             original = replay["counts"][decoder]
             if "0.25" in original and original["0.25"] != totals.get("matched_0.25", 0):
@@ -154,7 +189,8 @@ def audit(root, checkpoint, replays, output, decoders=("radial_center", "maxima_
                                     both=len(baseline & candidate),
                                     neither=totals["visible"] - len(baseline | candidate))
     result = dict(checkpoint_sha256=digests[0], ensemble_sha256=digests[1:], mirror=mirror,
-                  raw_crop=raw_crop, phases=phases, replay_sha256=replay_sha256, matches=matches,
+                  raw_crop=raw_crop, phases=phases, mixture=mixture, plate_samples=plate_samples, posts=posts,
+                  replay_sha256=replay_sha256, matches=matches,
                   pooled={d: pool(matches, d) for d in decoders})
     if paired:
         result["paired_0.5"] = dict(baseline=decoders[0], candidate=decoders[1], matches=comparisons,

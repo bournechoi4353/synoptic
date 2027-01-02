@@ -6,7 +6,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from synoptic.sft_diagnose import audit, diagnose, pool
+from synoptic.sft_diagnose import audit, diagnose, miss_streaks, pool
 
 
 @unittest.skipIf(sys.version_info < (3, 10), "contract requires Python 3.10")
@@ -44,6 +44,19 @@ class DiagnosisTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "proposal"):
             diagnose([7, 8], [[], [[float("nan"), 3., 1., -2.]]], refs, self.roster)
 
+    def test_streaks_break_on_hit_invisibility_and_segment_boundary(self):
+        a, b = (SimpleNamespace(team=i) for i in (1, 2))
+        refs = {i: ([a, b] if i % 2 else [b, a]) for i in range(24)}
+        refs[10] = [a]
+        # First segment: A misses 9 then 2, B misses 10 then 1.
+        # Second segment: both miss 12 regardless of reference order.
+        stats = miss_streaks([range(12), range(12, 24)], refs, {(9, 0)}, fps=10)
+        self.assertEqual(stats, dict(longest_samples=12, missed_samples=46,
+                                     runs_ge10=3, samples_in_runs_ge10=34))
+        self.assertEqual(miss_streaks([[1]], refs, {(1, 0), (1, 1)}, fps=10)["longest_samples"], 0)
+        stats = miss_streaks([[0, 5, 11, 23]], refs, set(), fps=59.94)
+        self.assertEqual(stats["longest_samples"], 3)
+
     def test_audit_replay(self):
         try:
             import torch
@@ -79,6 +92,21 @@ class DiagnosisTests(unittest.TestCase):
             result = audit(root, checkpoint, [path], output, ["test"])
             self.assertEqual(result["matches"][key]["test"]["confusion_1m"], {"0->0": 1})
             self.assertEqual(result["pooled"]["test"]["recall"]["correct_color_1.0"], 1)
+            self.assertFalse(result["mixture"])
+            self.assertIsNone(result["plate_samples"])
+            self.assertFalse(result["posts"])
+            write("replay.json", dict(replay, posts=1))
+            with self.assertRaisesRegex(ValueError, "posts"):
+                audit(root, checkpoint, [path], root / "badposts", ["test"])
+            write("replay.json", dict(replay, posts=True))
+            self.assertTrue(audit(root, checkpoint, [path], root / "posts", ["test"])["posts"])
+            for count in (True, 32, -1):
+                write("replay.json", dict(replay, plate_samples=count))
+                with self.assertRaisesRegex(ValueError, "plate samples"):
+                    audit(root, checkpoint, [path], root / "invalid", ["test"])
+            write("replay.json", dict(replay, plate_samples=0))
+            self.assertEqual(audit(root, checkpoint, [path], root / "zero", ["test"])["plate_samples"], 0)
+            write("replay.json", replay)
             self.assertEqual(result["replay_sha256"][key], hashlib.sha256(path.read_bytes()).hexdigest())
             with self.assertRaisesRegex(ValueError, "two decoders"):
                 audit(root, checkpoint, [path], root / "bad", ["test"], paired=True)
@@ -87,6 +115,7 @@ class DiagnosisTests(unittest.TestCase):
             write("replay.json", replay)
             for first, second, gained, lost in (("test", "other", 0, 1), ("other", "test", 1, 0)):
                 comparison = audit(root, checkpoint, [path], root / first, [first, second], paired=True)
+                self.assertEqual(comparison["matches"][key]["other"]["miss_streaks_0.5"]["missed_samples"], 1)
                 self.assertEqual(comparison["paired_0.5"]["pooled"],
                                  dict(gained=gained, lost=lost, both=0, neither=0))
             with self.assertRaises(FileExistsError):
@@ -99,6 +128,11 @@ class DiagnosisTests(unittest.TestCase):
             write("replay.json", dict(replay, mirror=None))
             with self.assertRaisesRegex(ValueError, "mirror"):
                 audit(root, checkpoint, [path], root / "bad", ["test"])
+            write("replay.json", dict(replay, mixture=1))
+            with self.assertRaisesRegex(ValueError, "mixture"):
+                audit(root, checkpoint, [path], root / "bad", ["test"])
+            write("replay.json", dict(replay, mixture=True))
+            self.assertTrue(audit(root, checkpoint, [path], root / "mix", ["test"])["mixture"])
             write("replay.json", dict(replay, raw_crop=1))
             with self.assertRaisesRegex(ValueError, "crop"):
                 audit(root, checkpoint, [path], root / "bad", ["test"])

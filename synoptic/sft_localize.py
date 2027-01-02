@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import cv2
 import torch
 
-from .sft_backbone import BumperPyramid
+from .sft_backbone import BumperPyramid, background_plate
 from .sft_pilot import load, CURIE
 
 
@@ -46,15 +46,17 @@ def peaks(scores, xy, separation=.6, cap=6, *, color_cap=None, refine=False):
 @torch.no_grad()
 def predict(root, checkpoint, device="cuda"):
     model = BumperPyramid.restore(checkpoint, device)
-    if model.center:
+    if model.center or model.dual:
         raise ValueError("box center checkpoint requires sft_registration --boxes")
     xy = torch.cartesian_prod(torch.arange(.0625, 16.54, .125), torch.arange(.0625, 8.07, .125))
     rgb, matrix, _, config = load(root, xy, CURIE, full=True, antialias=True, scale=2, teachers=False)
     grid = xy.to(device)
     matrix = matrix.to(device)
     rows = []
+    plate = background_plate(rgb[:, 0]).to(device) if model.foreground is not None else None
     for batch in rgb[:, 0].split(24):
-        scores = model.field_scores(batch.to(device), matrix.expand(len(batch), 3, 3), grid)
+        scores = model.field_scores(batch.to(device), matrix.expand(len(batch), 3, 3), grid,
+                                    background=plate)
         rows.extend(peaks(scores, grid))
     return config, rows
 

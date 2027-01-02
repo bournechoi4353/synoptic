@@ -4,6 +4,7 @@ import argparse
 from bisect import bisect_right
 import hashlib
 import json
+from math import log
 from pathlib import Path
 
 import cv2
@@ -11,7 +12,7 @@ import numpy as np
 import torch
 from torch.nn import functional as F
 
-from .sft_backbone import BumperPyramid
+from .sft_backbone import BumperPyramid, background_plate, obstruct
 from .sft_localize import peaks, score_match
 from .sft_pilot import CURIE, HOPPER, SAN_DIEGO, load
 
@@ -171,6 +172,53 @@ def smooth_peaks(rows, lengths):
     return output
 
 
+def consensus_peaks(rows, lengths):
+    """Correct isolated jumps only when two independent tracks predict the same point.
+
+    At 10 Hz, extrapolate from the two nearest measurements on each side.
+    Reject ambiguous associations, phase edges and close encounters. This
+    estimates positions for existing proposals only, not team assignments.
+    """
+    if not lengths or min(lengths) < 1 or sum(lengths) != len(rows):
+        raise ValueError("invalid phase lengths")
+
+    def prediction(t, direction, x, y, color):
+        options = []
+        for a, b, c, _ in rows[t + direction]:
+            if c != color or (x-a)**2 + (y-b)**2 > 1.2**2:
+                continue
+            for d, e, f, _ in rows[t + 2*direction]:
+                if f != color or (d-a)**2 + (e-b)**2 > .65**2:
+                    continue
+                u, v = 2*a-d, 2*b-e
+                if (u-x)**2 + (v-y)**2 <= .75**2:
+                    options.append((u, v, a-d, b-e))
+        return options[0] if len(options) == 1 else None
+
+    output = [[list(row) for row in frame] for frame in rows]
+    start = 0
+    for length in lengths:
+        for t in range(start+2, start+length-2):
+            for index, (x, y, color, _) in enumerate(rows[t]):
+                left = prediction(t, -1, x, y, color)
+                right = prediction(t, 1, x, y, color)
+                if left is None or right is None:
+                    continue
+                a, b, dx, dy = left
+                c, d, ex, ey = right
+                if (a-c)**2 + (b-d)**2 > .25**2 or (dx+ex)**2 + (dy+ey)**2 > .22**2:
+                    continue
+                u, v = (a+c)/2, (b+d)/2
+                if (x-u)**2 + (y-v)**2 < .15**2:
+                    continue
+                if any(j != index and (u-p)**2 + (v-q)**2 < 1.1**2
+                       for j, (p, q, *_rest) in enumerate(rows[t])):
+                    continue
+                output[t][index][:2] = [(x+2*u)/3, (y+2*v)/3]
+        start += length
+    return output
+
+
 def motion_support(scores, lengths, ny):
     """Short, bidirectional evidence paths on the 10 Hz, 12.5 cm field grid.
 
@@ -232,7 +280,8 @@ def check_split(checkpoint, key):
         raise ValueError("cannot evaluate a training or checkpoint selection match")
 
 
-def project_batch(models, images, pixels, mirror=False, phases=False, center_pixels=None):
+def project_batch(models, images, pixels, mirror=False, phases=False, center_pixels=None,
+                  *, mixture=False, background=None):
     """Average log scores in field space. Pixels are in the first model's grid.
     Flipping an output grid directly
     would shift centers by stride-1 input pixels for a stride-aligned width.
@@ -240,8 +289,13 @@ def project_batch(models, images, pixels, mirror=False, phases=False, center_pix
     totals = {}
     for model in models:
         views = center_pixels if getattr(model, "center", False) else pixels
-        if views is None or views.keys() != pixels.keys():
-            raise ValueError("missing aligned box center grids")
+        dual = getattr(model, "dual", False)
+        if dual or getattr(model, "center", False):
+            # A singleton field cell would otherwise broadcast its evidence
+            # across every bottom projection during fusion.
+            if (center_pixels is None or center_pixels.keys() != pixels.keys()
+                    or any(center_pixels[k].shape != uv.shape for k, uv in pixels.items())):
+                raise ValueError("missing aligned box center grids")
         for flipped in ((False, True) if mirror else (False,)):
             view = images.flip(-1) if flipped else images
             step = model.stride // 2
@@ -250,9 +304,17 @@ def project_batch(models, images, pixels, mirror=False, phases=False, center_pix
                 shifted = view
                 if dx or dy:
                     shifted = F.pad(view, (dx, -dx, dy, -dy), mode="replicate")
-                logits = model(shifted)
+                kwargs = {"anchors": True} if dual else {}
+                if getattr(model, "foreground", None) is not None:
+                    if background is None:
+                        raise ValueError("foreground checkpoint requires background")
+                    plate = background.flip(-1) if flipped else background
+                    if dx or dy:
+                        plate = F.pad(plate, (dx, -dx, dy, -dy), mode="replicate")
+                    kwargs["background"] = plate
+                logits = model(shifted, **kwargs)
                 spatial = logits.flatten(2).log_softmax(-1).reshape_as(logits)
-                for name, uv in views.items():
+                def project(maps, uv):
                     if models[0].stride != model.stride:
                         uv = uv * (models[0].stride / model.stride)
                     if flipped:
@@ -260,10 +322,24 @@ def project_batch(models, images, pixels, mirror=False, phases=False, center_pix
                         uv[..., 0] = (images.shape[-1] - 1) / model.stride - uv[..., 0]
                     if dx or dy:
                         uv = uv + uv.new_tensor([dx, dy]) / model.stride
-                    scores = sample(spatial, uv)
-                    totals[name] = totals[name] + scores if name in totals else scores
-    return {k: v / (len(models) * (2 if mirror else 1) * (4 if phases else 1))
-            for k, v in totals.items()}
+                    return sample(maps, uv)
+
+                for name, uv in views.items():
+                    scores = project(spatial[:, :2], uv)
+                    if dual:
+                        # One vote per encoder, requiring support at both anchor positions.
+                        scores = (scores + project(spatial[:, 2:], center_pixels[name])) * .5
+                    if name not in totals:
+                        totals[name] = scores
+                    elif mixture:
+                        # Change only the ensemble reduction, not field support.
+                        prev = totals[name]
+                        missing = prev.isneginf() | scores.isneginf()
+                        totals[name] = torch.logaddexp(prev, scores).masked_fill(missing, -torch.inf)
+                    else:
+                        totals[name] = totals[name] + scores
+    count = len(models) * (2 if mirror else 1) * (4 if phases else 1)
+    return {k: v - log(count) if mixture else v / count for k, v in totals.items()}
 
 
 def checkpoint_digests(paths):
@@ -275,11 +351,14 @@ def checkpoint_digests(paths):
 
 @torch.no_grad()
 def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
-            ensemble=(), mirror=False, raw_crop=False, boxes=False, phases=False, trajectory=False):
+            ensemble=(), mirror=False, raw_crop=False, boxes=False, phases=False, trajectory=False,
+            spaced_only=False, mixture=False, plate_samples=None, posts=False):
     from .video_front import _layout
 
     if output.exists():
         raise FileExistsError(output)
+    if spaced_only and not (raw_crop and trajectory):
+        raise ValueError("spaced-only requires --raw-crop and --trajectory")
     if trajectory and not (boxes and decoders):
         raise ValueError("trajectory requires --boxes and --decoders")
     torch.set_num_threads(2)
@@ -288,12 +367,17 @@ def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
         raise ValueError("not a development match")
     paths = [checkpoint, *ensemble]
     digests = checkpoint_digests(paths)
-    if key != CURIE or ensemble:
+    if key != CURIE or ensemble or spaced_only:
         for path in paths:
             check_split(path, key)
     models = [BumperPyramid.restore(path, device) for path in paths]
+    has_foreground = any(m.foreground is not None for m in models)
+    if plate_samples is not None and (not has_foreground or not 0 <= plate_samples <= 31):
+        raise ValueError("plate samples require a foreground checkpoint and a count from 0 to 31")
+    if has_foreground and plate_samples is None:
+        plate_samples = 31
     model = models[0]
-    use_centers = any(m.center for m in models)
+    use_centers = any(m.center or m.dual for m in models)
     if use_centers and not boxes:
         raise ValueError("box center checkpoints require --boxes")
     paired = root / "paired" / key
@@ -312,10 +396,10 @@ def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
     grids = {name: registered_grid(json.loads(raw), frames, xy.numpy(), offset, model.stride, rectify)
              for name, offset in (("radial", 0.), ("radial_center", .35))}
     center_grids = {}
-    if use_centers:
+    if use_centers or spaced_only:
         grids.clear()
     if boxes:
-        for cm in (0, 4, 8, 10, 12):
+        for cm in ((10,) if spaced_only else (0, 4, 8, 10, 12)):
             if any(not m.center for m in models):
                 grids[f"box{cm}"] = registered_grid(json.loads(raw), frames, xy.numpy(), 0.,
                                                     model.stride, rectify, clearance=cm/100)
@@ -324,12 +408,17 @@ def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
                                                             model.stride, rectify, clearance=cm/100, center=True)
     grid = xy.to(device)
     ny = len(xy[:, 1].unique())
-    rows = {name: [] for name in (grids or center_grids)}
+    rows = {} if spaced_only else {name: [] for name in (grids or center_grids)}
     if not raw_crop and not use_centers:
         projected = F.pad(grid, (0, 1), value=1) @ matrix.to(device).T
         base = projected[:, :2] / projected[:, 2:] / model.stride
         rows["pinhole"] = []
     fields, sequence = [], []
+    background = None
+    if plate_samples:
+        background = background_plate(rgb[:, 0], plate_samples).to(device)
+        if posts:
+            background = obstruct(background)
     for batch in rgb[:, 0].split(24):
         def take(streams):
             return {k: torch.from_numpy(np.stack([next(s) for _ in batch])).to(device)
@@ -338,7 +427,16 @@ def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
         pixels = take(grids) or centers
         if "pinhole" in rows:
             pixels["pinhole"] = base.expand(len(batch), -1, -1)
-        for name, scores in project_batch(models, batch.to(device), pixels, mirror, phases, centers).items():
+        images = batch.to(device)
+        if posts:
+            images = obstruct(images)
+        projected = project_batch(models, images, pixels, mirror, phases, centers,
+                                  mixture=mixture, background=images if plate_samples == 0 else background)
+        for name, scores in projected.items():
+            if spaced_only:
+                rows.setdefault("box10_spaced", []).extend(
+                    peaks(scores, grid, separation=.875, color_cap=3, refine=True))
+                continue
             rows[name].extend(peaks(scores, grid))
             if decoders and name.startswith("box"):
                 rows.setdefault(name + "_roster", []).extend(peaks(scores, grid, refine=True, color_cap=3))
@@ -367,7 +465,9 @@ def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
             rows[name] = []
             for batch in values.split(24):
                 rows[name].extend(peaks(batch, grid, **opts))
-    if trajectory:
+    if spaced_only:
+        rows["box10_spaced_smooth"] = smooth_peaks(rows["box10_spaced"], list(map(len, config["index"])))
+    elif trajectory:
         lengths = list(map(len, config["index"]))
         scores = torch.cat(sequence)
         motion = motion_support(scores, lengths, ny)
@@ -379,11 +479,16 @@ def compare(root, checkpoint, output, device="cuda", decoders=False, key=CURIE,
                 rows[name].extend(peaks(batch, grid, separation=.75, refine=True, color_cap=3))
         for name in ("box10_roster", "box10_spaced", "box12_roster", "path", "peak", "path_peak"):
             rows[name + "_smooth"] = smooth_peaks(rows[name], lengths)
+    if trajectory:
+        rows["box10_spaced_consensus"] = consensus_peaks(rows["box10_spaced"], list(map(len, config["index"])))
     counts = {k: score_match(config, v, match, labels)
               for k, v in rows.items()}
     result = dict(counts=counts, config=config, predictions=rows,
-                  raw_crop=raw_crop, boxes=boxes, phases=phases, trajectory=trajectory,
+                  raw_crop=raw_crop, boxes=boxes, phases=phases, trajectory=trajectory, mixture=mixture,
                   center_anchors=[m.center for m in models],
+                  dual_anchors=[m.dual for m in models],
+                  foreground=[m.foreground is not None for m in models],
+                  plate_samples=plate_samples, posts=posts,
                   registration_sha256=hashlib.sha256(raw).hexdigest(),
                   checkpoint_sha256=digests[0], ensemble_sha256=digests[1:], mirror=mirror)
     with output.open("x") as stream:
@@ -399,9 +504,14 @@ if __name__ == "__main__":
     parser.add_argument("--decoders", action="store_true")
     parser.add_argument("--ensemble", type=Path, nargs="+", default=())
     parser.add_argument("--mirror", action="store_true")
+    parser.add_argument("--mixture", action="store_true", help="average projected probabilities instead of logs")
     parser.add_argument("--boxes", action="store_true")
     parser.add_argument("--trajectory", action="store_true", help="compare temporal box decoders")
+    parser.add_argument("--spaced-only", action="store_true", help="only evaluate box10_spaced and its smoothing")
     parser.add_argument("--phases", action="store_true", help="average four aligned sub-stride crops")
     parser.add_argument("--raw-crop", action="store_true")
+    parser.add_argument("--posts", action="store_true", help="fixed synthetic vertical obstruction challenge")
+    parser.add_argument("--plate-samples", type=int,
+                        help="foreground reference samples (default 31); 0 zeros the difference input")
     parser.add_argument("--key", choices=(CURIE, HOPPER, SAN_DIEGO), default=CURIE)
     compare(**vars(parser.parse_args()))

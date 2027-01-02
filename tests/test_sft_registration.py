@@ -14,11 +14,59 @@ else:
     from synoptic.sft_localize import peaks
     from synoptic.sft_registration import check_split, evaluation_inputs, PAIRS, HOPPER, local_maxima
     from synoptic.sft_registration import project_batch, checkpoint_digests, bumper_pixels
-    from synoptic.sft_registration import half_meter_mass, smooth_peaks
+    from synoptic.sft_registration import half_meter_mass, smooth_peaks, compare
 
 
 @unittest.skipIf(torch is None, "requires torch and OpenCV")
 class RegistrationTests(unittest.TestCase):
+    def test_plate_ablation_requires_foreground(self):
+        from synoptic.sft_backbone import BumperPyramid, background_plate
+        clip = torch.arange(9, dtype=torch.uint8)[:, None, None, None].expand(-1, 3, 2, 2)
+        torch.testing.assert_close(background_plate(clip, 1), clip[:1])
+        torch.testing.assert_close(background_plate(clip, 3), clip[4:5])
+        for count in (0, 32):
+            with self.assertRaisesRegex(ValueError, "background samples"):
+                background_plate(clip, count)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint = root / "best.pt"
+            for foreground, count in ((False, 0), (True, 32), (True, -1)):
+                model = BumperPyramid(foreground=foreground)
+                torch.save(dict(architecture=dict(foreground=foreground), model=model.state_dict()),
+                           checkpoint)
+                with self.assertRaisesRegex(ValueError, "plate samples"):
+                    compare(root, checkpoint, root / "out.json", device="cpu", plate_samples=count)
+                self.assertFalse((root / "out.json").exists())
+
+    def test_spaced_single_curie_rejects_renamed_selection_match(self):
+        from synoptic.sft_registration import CURIE
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint = root / "best.pt"
+            checkpoint.write_bytes(b"must fail before model loading")
+            output = root / "replay.json"
+            manifest = dict(training=[], validation=["renamed.npz"],
+                            sources={"renamed.npz": {"key": CURIE}})
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            for _ in range(2):
+                with self.assertRaisesRegex(ValueError, "checkpoint selection"):
+                    compare(root, checkpoint, output, device="cpu", decoders=True, boxes=True,
+                            raw_crop=True, trajectory=True, spaced_only=True)
+                self.assertFalse(output.exists())
+
+    def test_spaced_only_requires_raw_trajectory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / "replay.json"
+            for options in (dict(raw_crop=True), dict(trajectory=True),
+                            dict(raw_crop=True, trajectory=True, boxes=True)):
+                with self.assertRaises(ValueError):
+                    compare(root, root / "best.pt", output, spaced_only=True, **options)
+                self.assertFalse(output.exists())
+            output.touch()
+            with self.assertRaises(FileExistsError):
+                compare(root, root / "best.pt", output, spaced_only=True)
+
     def test_smoothing_preserves_unsupported_peaks_and_phases(self):
         rows = [[[x, 2., 0, -3.]] for x in (1., 1.4, 1.6)]
         result = smooth_peaks(rows, [3])
@@ -35,6 +83,24 @@ class RegistrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "phase"):
             smooth_peaks(rows, [2])
 
+    def test_consensus_needs_unique_bilateral_support(self):
+        from synoptic.sft_registration import consensus_peaks
+        rows = [[[x, 2., 0, -3.]] for x in (1., 1.25, 2.1, 1.75, 2.)]
+        result = consensus_peaks(rows, [5])
+        self.assertAlmostEqual(result[2][0][0], 1.7)
+        self.assertEqual(result[2][0][1:], rows[2][0][1:])
+        self.assertEqual(rows[2][0][0], 2.1)
+        self.assertEqual(consensus_peaks(rows, [3, 2]), rows)
+        self.assertEqual(consensus_peaks(rows, [5]), result)
+        with self.assertRaisesRegex(ValueError, "phase"):
+            consensus_peaks(rows, [4])
+        for index, replacement in ((0, []), (1, [[1.25, 2., 1, -3.]]),
+                                   (2, []), (3, rows[3]*2), (4, [[1.6, 2., 0, -3.]]),
+                                   (2, rows[2] + [[1., 2., 1, -3.]])):
+            changed = rows[:]
+            changed[index] = replacement
+            self.assertEqual(consensus_peaks(changed, [5]), changed)
+
     def test_disk_integrates_only_supported_same_color(self):
         scores = torch.full((1, 121, 2), -torch.inf)
         scores[0, 60] = 0.
@@ -45,6 +111,28 @@ class RegistrationTests(unittest.TestCase):
         self.assertTrue(mass[0, 61].isneginf().all())
         with self.assertRaises(ValueError):
             half_meter_mass(scores, 10)
+
+    def test_mixture_preserves_shared_support_and_normalization(self):
+        class Fixed:
+            stride = 1
+
+            def __init__(self, center):
+                self.center = center
+
+            def __call__(self, rgb):
+                probs = torch.tensor([.9, .1])
+                return (probs.flip(0) if self.center else probs).log().expand(1, 2, 1, 2)
+
+        rgb = torch.zeros(1, 3, 1, 2)
+        edge = {"box": torch.tensor([[[0., 0.], [1., 0.], [-1., 0.]]])}
+        center = {"box": torch.tensor([[[0., 0.], [2., 0.], [1., 0.]]])}
+        models = [Fixed(False), Fixed(True)]
+        for mixture, expected in ((False, .3), (True, .5)):
+            scores = project_batch(models, rgb, edge, center_pixels=center, mixture=mixture)["box"]
+            torch.testing.assert_close(scores[0, 0].exp(), torch.full((2,), expected))
+            self.assertTrue(scores[0, 1:].isneginf().all())
+        mirrored = project_batch(models[:1], rgb, edge, mirror=True, mixture=True)["box"]
+        torch.testing.assert_close(mirrored[0, :2].exp(), torch.full((2, 2), .5))
 
     def test_phase_shift_alignment(self):
         class Ramp:

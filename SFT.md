@@ -497,3 +497,695 @@ The best anonymous recall remains below the proposed 85% half-meter identity tar
 before identifying teams. Curie is the largest remaining localization
 gap. Evaluate camera geometry against independent landmarks before
 increasing ensemble size. Do not select per-match clearance using labels.
+
+## Single-pass and frozen-feature experiments
+
+Two separate questions: do pretrained image features transfer to real FRC
+localization, and can a single network recover both centers and footprint
+angles from calibrated views? The following are development probes, not
+release tests. The peer report of 60–120 seconds per match has not been
+verified on these inputs or hardware.
+
+### Frozen dense features
+
+[DINOv2](https://arxiv.org/abs/2304.07193) with
+[registers](https://arxiv.org/abs/2309.16588) supplies context while
+the convolutional branch preserves fine bumper detail. A 14-pixel patch
+can cover much of a distant robot. Strip CLS and register tokens, resample
+patch features at the stride-eight convolution centers, and train the
+adapter and Exchange network, not the transformer. This hybrid is **not**
+a single encoder. The frozen weights are included in the training checkpoint;
+restoration requires Transformers but does not contact the Hub.
+
+Use `transformers==5.19.0` and the local `config.json` and `model.safetensors`
+from [facebook/dinov2-with-registers-small](https://huggingface.co/facebook/dinov2-with-registers-small/tree/0d9846e56b43a21fa46d7f3f5070f0506a5795a9).
+The trainer records the weights SHA-256. Use the raw-crop box replay above,
+initially without mirroring, phases or an ensemble.
+
+```bat
+python -m synoptic.sft_pretrain ..\sft-data01\train register42 --epochs 16 --seed 42 --context --keystone --lens --validation-keys 2026hop_qm80 2026hop_qm118 --photometric --exchange --dino ..\sft-foundation01
+```
+
+Alternatives worth isolating: [DINO-S/8](https://arxiv.org/abs/2104.14294)
+for finer patch spacing, [Perception Encoder](https://arxiv.org/abs/2504.13181)
+for spatial features from intermediate layers, and
+[AnyUp](https://arxiv.org/abs/2510.12764) for image-guided upsampling.
+Upsampling cannot establish that an unreadable number was observed.
+
+### Single-pass pose feasibility
+
+[VFA](https://arxiv.org/abs/2112.03471) reports joint detection and orientation
+on mobile robots; [MVM3Det](https://arxiv.org/abs/2109.10473) separates
+position proposals from orientation estimation. The first probe borrows
+the joint prediction idea, **not** the full voxel architecture. It batches
+all available views through one shared encoder and fuses their features
+on one field plane by a visibility-masked mean. Camera dropout and
+order-independent pooling follow the motivation of
+[Bringing Generalization to Deep Multi-View Pedestrian Detection](https://arxiv.org/abs/2109.12227).
+One dense field decoder predicts center likelihood and `(cos 4θ, sin 4θ)`
+without a crop or second model pass.
+
+```bat
+python -m synoptic.sft_pose pose42
+python -m synoptic.sft_pose location42 --weight 0
+python -m synoptic.sft_pose wide42 --wide
+python -m synoptic.sft_pose varied42 --varied
+python -m synoptic.sft_pose isolated42 --isolated
+```
+
+These commands use **synthetic square rings only**, six per scene, on an
+8 × 4 m patch with two affine cameras. Stress increases shear, compresses
+the image vertically and adds blur and noise. Evaluate 128 fresh scenes
+with one and two views; use at most six separated peaks and match unused
+centers within 0.5 m. Report known angles and hits within 10° against
+**all** 768 targets; median and p90 errors are conditional on a matched
+center and resultant magnitude ≥0.5, not calibrated confidence.
+
+Angles increase from field +x toward +y, modulo 90°. This symmetry-aware
+encoding is related to [Phase-Shifting Coder](https://arxiv.org/abs/2211.06368).
+It cannot distinguish front from back or recover turret aim. Never use
+swerve velocity as heading. [H2RBox-v2](https://arxiv.org/abs/2304.04403)
+suggests a follow-up consistency loss under field-plane rotations and
+reflections; [PoseRBPF](https://arxiv.org/abs/1905.09304) motivates retaining
+multiple temporal hypotheses rather than forcing one. Real angular accuracy
+requires independent reference evidence absent from the position fixtures.
+
+`--varied` cycles through five severities from clean to stressed during
+training, keeping the random scene and dropout sequence fixed. The
+obstructed evaluation additionally masks 24 of 128 columns in camera one
+and shifts camera two's registration by two vertical pixels. Neither
+intervention occurs during training.
+
+The first residual run was perfect on clean rings but unreliable under
+shift: two stressed views yielded 509/768 half-meter hits and only
+154/768 within both tolerances. All 509 passed the angle magnitude gate
+despite a 17.68° median error. A high resultant alone is not a safe
+publication gate. With obstruction and registration bias those counts
+fell to 381 and 112. Reloading the checkpoint reproduced the original
+clean and stress results exactly.
+
+Seed 42, 2,000 updates. Each entry is half-meter hits / hits also within
+10° of the square axis, out of 768. A dash means orientation was not trained.
+
+| Training | Stress 1 view | Stress 2 views | Obstructed 1 view | Obstructed 2 views |
+|---|---:|---:|---:|---:|
+| Location only | 690 / — | 716 / — | 532 / — | 636 / — |
+| Joint | 418 / 140 | 509 / 154 | 362 / 104 | 381 / 112 |
+| Isolated yaw | 689 / 222 | 715 / 192 | 532 / 150 | 636 / 107 |
+| Joint, wide | 707 / 197 | 741 / 200 | 555 / 150 | 658 / 177 |
+| Joint, varied | 768 / 755 | 768 / 762 | 674 / 591 | 763 / 618 |
+| Joint, varied, late | 767 / 763 | 768 / 766 | 654 / 586 | 767 / 674 |
+
+Varied training covers the stress distribution, so those gains show
+adaptation, not extrapolation. On unseen obstruction with two cameras,
+687/768 targets passed the location and angle availability gates; median
+error was 4.08° and p90 was 9.96° on those 687 only. The same checkpoint
+reproduced every count and quantile on reload. These idealized rings
+do not model real robot bodies, overlapping bumpers or perspective.
+`--isolated` instead shares the camera encoder but trains the yaw branch
+on detached field features, to test whether yaw gradients harm localization.
+
+`--varied --late` applies the same shared field network separately to
+each projected view in one batch. A zero-initialized scalar gate per
+cell learns to weight center logits and circular vectors together across
+supported views. This tests whether keeping edges separate until after
+pose estimation helps when camera registration disagrees. The single-view
+control uses the same learned weights; no second inference pass is needed.
+On the obstructed pair this improved joint hits by 56, with median
+axis error 2.60° and p90 7.77° among 724 available estimates. With only
+the obstructed first view, detection lost 20 hits and joint hits fell by
+five. Reload reproduced all six conditions. Do not assume this trade-off
+will carry over to real cameras.
+Seed 17 with early fusion reached 767 / 681 on the same obstructed
+pair, verified on reload. That seed change alone exceeds the 56-hit
+late-fusion gain at seed 42; compare paired seeds before selecting a gate.
+Late fusion at seed 17 produced 767 / 653 (−28 joint hits), verified
+on reload. The direction of the effect is not stable across seeds.
+
+`python -m synoptic.sft_pose front42 --varied --directed` instead
+tests full-circle direction **only on synthetic rings with an explicit
+cyan front edge**. Train a first harmonic instead of the fourth, removing
+the cue independently with probability 0.25 and targeting zero resultant
+on unmarked rings. Test the same stressed scenes with and without cues.
+For the latter report false headings over the entire six-proposal budget,
+including unmatched peaks, not angular accuracy. A real robot is not
+assumed to have such a cue; this does not determine real front direction.
+
+Seed 42: 757/768 stressed and 538/768 obstructed two-view samples
+met both 0.5 m and 10°; 767 and 586, respectively, were located with
+a reported heading. Neither the one- nor two-view unmarked control
+produced a heading. Reload reproduced all eight initial conditions.
+Two additional stress tests change only the cue: a yellow edge instead
+of cyan, or opposite cyan edges in the two cameras. The latter has no
+consistent direction, so every reported heading counts as unsupported.
+The cyan-only checkpoint found every yellow-marked center but abstained
+on all 768 headings with either view count. It reported four unsupported
+directions on conflicting pairs. `--vary-cue` alternates cyan and magenta
+during training while retaining yellow as an unseen cue. The deterministic
+cycle preserves scene generation and camera dropout across paired runs.
+The two-color checkpoint still abstained on all yellow cues and reported
+ten unsupported directions on conflicting pairs. It achieved 747/768 and
+538/768 joint hits on the stressed and obstructed cyan pairs, respectively.
+Reload reproduced the metrics. `--color-invariant` tests a different
+assumption: sort RGB channels independently at each pixel before the
+pose encoder. This retains intensity and saturation but discards hue.
+Apply only to the pose probe, never the alliance-color detector. Restore
+`FieldPose` with the saved `color_invariant` flag (absent means false).
+Sorted channels transferred to yellow (756/768 joint hits with both
+cameras), with 752 on stressed cyan and 561 under obstruction. No
+unmarked directions were reported, but 51/768 conflicting pairs got
+unsupported headings. This is cue transfer, not a reliable conflict test.
+
+`--directed --late` now reports a second evaluation of the same weights,
+`veto`: reject a heading if any supported camera vector of norm ≥0.5
+points more than 90° away from the fused direction. Leave center logits
+untouched. This comparison uses the existing per-view vectors, not a
+second encoder pass at deployment. Cameras with no support have no vote.
+
+| Late directed pose, two cameras | Stressed | Obstructed | Yellow | Unsupported on conflict, before → after veto |
+|---|---:|---:|---:|---:|
+| RGB, seed 42 | 737 | 627 | 0 | 1 → 1 |
+| Sorted channels, seed 42 | 749 | 689 | 753 | 5 → 5 |
+| Sorted channels, seed 17 | 743 | 695 | 740 | 43 → 7 |
+
+Each column uses 768 synthetic targets. The first three require both
+0.5 m and 10°; unmarked controls produced no headings. The veto changed
+only seed 17's conflict result. All checkpoints were reloaded. Sorting
+improved transfer on this synthetic color shift, but opposing cues still
+produced unsupported estimates. Never infer a real robot's front from
+bumper geometry alone.
+
+### Single-encoder feature alignment
+
+`--guided` on `sft_pretrain` replaces only the final nearest-neighbor
+upsampling in Exchange. Four groups of coarse channels learn independent
+sampling displacements from fine and coarse features, limited to one
+coarse cell per axis. Zero initialization gives bilinear interpolation
+aligned to the original stride-eight centers. Compare to Exchange with
+identical augmentation, seed and decoder; no extra image passes.
+
+For a faster comparison on the three development matches, restrict the
+replay to the two prespecified box10 decoders. No test-time mirroring,
+sub-stride shifts or ensembling. Only the second decoder uses adjacent
+frames. Both reuse one neural network pass per image.
+
+```bat
+set MODEL=exchange42\best.pt
+for %K in (2026cur_qm8 2026hop_qm45 2026casnd_qm14) do python -m synoptic.sft_registration Y:\synoptic %MODEL% single%K.json --key %K --decoders --raw-crop --boxes --trajectory --spaced-only
+python -m synoptic.sft_diagnose Y:\synoptic %MODEL% single.json single2026cur_qm8.json single2026hop_qm45.json single2026casnd_qm14.json --paired --decoders box10_spaced box10_spaced_smooth
+```
+
+Seed-42 Exchange reproduced all per-match diagnostics from unrestricted
+replay. Of 23,462 visible samples, 15,934 were localized within 0.5 m
+independently (67.91%); smoothing gained 333 and lost 276, reaching
+15,991 (68.16%). These are anonymous locations, not team assignments.
+
+### Seed-42 comparisons on the three real development recordings
+
+Matched the source metadata, training and validation splits, seed, batch
+size, 16 epochs and augmentation flags across the four training manifests.
+The DINOv2 checkpoint was selected by validation NLL (epoch 16), not by
+the position fixtures. Frozen weights SHA-256:
+`78e7f952c5af83cf6da38f08ff52b062bbe00c1adf39c4c7e0361969f27abae7`.
+The original training run predates the stricter local model-type and
+missing-key checks; all 224 weights loaded. No foundation weights are
+needed separately to replay `best.pt`.
+
+| Model | Independent ≤0.5 m | Smoothed ≤0.5 m | Smoothed ≤1 m | Curie / Hopper / San Diego smoothed ≤0.5 m |
+|---|---:|---:|---:|---:|
+| Exchange | 15,934 (67.91%) | 15,991 (68.16%) | 87.27% | 4,598 / 6,033 / 5,360 |
+| Exchange + frozen DINOv2 | 16,075 (68.52%) | 16,147 (68.82%) | 87.78% | 4,673 / 5,881 / 5,593 |
+
+DINOv2 improved pooled half-meter recall, but lost 152 smoothed hits
+on Hopper and 80 quarter-meter hits overall. It does not replace the
+nine-model benchmark. Its smoothing gained 332 and lost 260 half-meter
+hits. Evaluate other seeds before attributing the gains to pretraining.
+
+`--mixer strip` is a single-encoder alternative combining the split-channel
+depthwise bands of [InceptionNeXt](https://arxiv.org/abs/2303.16900) with
+the global response normalization idea from
+[ConvNeXt V2](https://arxiv.org/abs/2301.00808). It is not a pretrained
+implementation of either architecture. Use the register42 command above
+with `--mixer strip` or `--guided` **instead of** `--dino` and its directory,
+and a fresh output directory for each.
+
+### Adding DINOv2 to the three Exchange seeds
+
+Use `exchange42\best.pt` as primary and append
+`--ensemble exchange17\best.pt exchange73\best.pt register42\best.pt`
+to both the spaced-only replay and diagnosis commands above. Use fresh
+output paths. No mirroring. All three baseline checkpoint hashes matched
+the earlier Exchange audit.
+
+| Configuration | Independent ≤0.5 m | Smoothed ≤0.5 m | Smoothed ≤1 m |
+|---|---:|---:|---:|
+| Exchange ×3 | 16,249 | 16,290 (69.43%) | 20,735 |
+| Exchange ×3 + register42 | 16,412 | 16,470 (70.20%) | 20,854 (88.88%) |
+
+Smoothing gained 323 and lost 265 for the four-model mix. Compared with
+three smoothed Exchange seeds, adding the hybrid gained 75 on Curie and
+121 on San Diego but lost 16 on Hopper. This beats the previous mirrored
+nine-model result by 107 half-meter hits, not at 1 m. This is an ensemble
+development result, not single-pass accuracy or evidence of event transfer.
+
+The Hopper deficit is concentrated at the field ends (within 3 m of
+either end): −16 hits there and no net change in the middle. Grouped
+separately by field half, the changes are −13 near and −3 far. These
+are overlapping summaries, not a causal explanation. The San Diego
+gain was mostly in the middle (+109) and near half (+105).
+
+`--dino-layers 4 8` adds the outputs of transformer blocks 4 and 8
+to the final register-free patch representation in the same forward
+pass. Normalize each intermediate token across channels and concatenate
+before the learned adapter. This probes whether earlier, more spatially
+detailed features improve localization. Omit the flag for final-only
+checkpoints.
+
+`sft_diagnose` also reports consecutive half-meter misses for each
+visible reference robot on the 10 Hz development grid. Count both the
+longest run and the total missed samples in runs of at least ten.
+Hits, visibility gaps and segment boundaries end a run. Team labels
+link reference samples only; matching predictions is still anonymous.
+
+| Model | Missed samples in runs ≥10, independent | Smoothed |
+|---|---:|---:|
+| Exchange42 | 3,925 | 4,115 |
+| register42 | 3,819 | 3,930 |
+| register17 | 3,962 | 4,050 |
+| register73 | 3,985 | 4,054 |
+| register ×3 (42, 17, 73) | 3,714 | 3,793 |
+| Strip17 | 4,126 | 4,249 |
+| Strip73 | 4,232 | 4,379 |
+| Strip42 + register42 | 3,620 | 3,746 |
+| Exchange + register + Strip, seed 42 | 3,546 | 3,684 |
+| Exchange + register + Strip, seed 17 | 3,845 | 3,910 |
+| Exchange + register + Strip, seed 73 | 3,738 | 3,814 |
+| Combined seed 42 and 17 groups | 3,664 | 3,788 |
+| Guided Exchange42 | 3,768 | 3,910 |
+| DINO layers 4, 8 and final, seed 42 | 3,933 | 4,056 |
+| Strip Exchange42 | 3,768 | 3,866 |
+| Exchange ×3 | 3,751 | 3,912 |
+| Exchange ×3 + register42 | 3,635 | 3,740 |
+| Exchange ×3 + register42 + guided42 | 3,645 | 3,736 |
+| Exchange ×3 + register42 + strip42 | 3,616 | 3,724 |
+
+For the four-model mix, smoothing recovered 58 net hits but increased
+the number of samples in sustained misses by 105. The longest run
+remained 190 samples on San Diego (19 seconds). Aggregate recall alone
+would hide this failure. The independent decoder is preferable for
+this particular reliability measure.
+
+Guided Exchange42 reached 68.48% independently and 68.65% smoothed
+at 0.5 m (88.46% smoothed at 1 m). Compared with register42 it had
+fewer sustained misses but lower pooled half-meter recall. The fast
+two-decoder replay matched the full 30-decoder Exchange42 run exactly
+on both retained prediction streams and counts across all three matches.
+Adding guided42 to the four-model mix lost 26 smoothed half-meter hits
+(16,444; 70.09%) for only nine extra 1 m hits. Keep the smaller mix.
+
+`--mixture` on registration averages the exponentiated projected log
+scores rather than their logs. Keep identical support (every model must
+cover the point) and return log scores to the existing decoders. This
+tests whether a strong minority detection can survive a confident miss
+from another model. Replays without this flag use the original reduction.
+With Exchange ×3 + register42, probability averaging lost 161 smoothed
+half-meter hits and increased samples in sustained misses by 66. Retain
+log averaging.
+
+**Strip42** reached 16,150/23,462 (68.83%) with one encoder pass and
+no temporal estimates, 16,184 (68.98%) smoothed. Adding it to Exchange
+×3 + register42 reached 16,439 (70.07%) and 16,502 (70.34%),
+respectively. The latter reached 20,917 (89.15%) at 1 m. Of the 32
+net smoothed half-meter gains, Hopper contributed +46, Curie −1 and
+San Diego −13. This small pooled improvement is not consistent across
+recordings and does not establish an event-general advantage.
+
+Adding DINO layers 4 and 8 to the final representation yielded 16,042
+independent and 16,117 smoothed half-meter hits (68.37% and 68.69%).
+Smoothed recall reached 71.47% on San Diego but fell to 59.81% on Curie.
+The final-layer-only register42 had higher pooled recall and fewer
+sustained misses under both decoders.
+
+The second register seed (17) reached 68.01% independent and 68.40%
+smoothed. Combining just Strip42 and register42 reached 69.64% and
+69.94%, with 89.05% at 1 m smoothed. This two-model alternative lost
+92 smoothed half-meter hits versus the five-model mix but incurred only
+four additional samples in sustained misses before smoothing.
+
+**Reliability trade-off.** Exchange42 + register42 + Strip42 reached
+16,416 independent and 16,474 smoothed half-meter hits (69.97%, 70.22%).
+Compared with the five-model peak, this trio lost 28 smoothed half-meter
+hits, gained 55 one-meter hits (89.39%) and had 40 fewer samples in
+sustained misses. The independent trio had the fewest such samples in
+this comparison. Seed 17's trio scored 69.18% and 69.49%; averaging
+the two trios scored 69.98% and 70.28% with more sustained misses than
+seed 42 alone. Strip17 reached 67.80% and 68.06%, below register17;
+register73 reached 67.93% and 68.24%. Do not infer a reliable winner
+between individual architectures from seed 42.
+
+Strip73 completed 16 epochs, with the lowest validation NLL at epoch
+14 (1.81715). It reached 15,694 independent and 15,720 smoothed hits
+at 0.5 m (66.89%, 67.00%). The seed-73 trio recovered 547 independent
+hits (69.22%) and cut sustained-miss samples by 494 relative to Strip73.
+It reached 69.50% smoothed (88.52% at 1 m). Across seeds 17, 42 and 73,
+the trio beat the corresponding Strip model on both half-meter recall
+and sustained misses with either decoder. This tests seed sensitivity
+on the same recordings, not generalization to new events.
+
+Three frozen DINOv2 register seeds reached 16,218 independent and
+16,306 smoothed half-meter hits (69.12%, 69.50%). Relative to the
+heterogeneous seed-42 trio, the smoothed register ensemble gained 70
+hits on San Diego but lost 59 on Curie and 179 on Hopper. The reliability
+advantage of the heterogeneous trio over the five-model mix was also
+site-dependent: 94 fewer sustained-miss samples on Curie, but 33 more
+on Hopper and 21 more on San Diego after smoothing.
+
+With Strip73 training concurrently, `sft_profile` on the RTX 5080
+measured 17.30 ms for Strip42, 105.93 ms for register42, 143.91 ms
+for the heterogeneous seed-42 trio and 177.07 ms for the five-model
+mix. These are median projected inference times per synthetic batch
+of 24 without mirroring (25 synchronized calls after five warmups),
+not end-to-end video throughput or uncontended latency.
+
+After training exited, the same benchmark gave:
+
+| Model | Median ms / batch | Peak allocated MiB | Median ms with mirror |
+|---|---:|---:|---:|
+| Strip42 | 13.92 | 491 | 28.07 |
+| register42 | 77.54 | 646 | 156.06 |
+| Seed-42 trio | 103.90 | 657 | 209.46 |
+| Five-model mix | 129.18 | 661 | 258.77 |
+
+Peak allocation is for the unmirrored call. For a single-pass latency
+budget, Strip42 is worth retaining as a baseline, but its seed spread
+argues against replacing the more reliable trio on speed alone.
+
+On the independent four-model replay, the nearest proposal was within
+0.75 m on 1,029/1,312 sustained missed San Diego samples, compared with
+421/1,526 on Curie and 267/797 on Hopper. The longest San Diego miss
+had median nearest-proposal error 0.60 m (median signed x offset +0.58 m).
+Nearest is not a one-to-one assignment and can be the wrong robot.
+This pattern warrants checking registration and anchor bias separately
+from missing detections, not applying label-derived corrections.
+
+## Evening specialist experiments
+
+Two separate challenges motivate new models rather than more passes
+through Strip42. The first is ambiguity between the lower edge of a
+bumper and the center of its visible silhouette. The second is static
+field clutter that resembles a robot. Neither experiment corrects
+coordinates from evaluation labels.
+
+```bat
+set BASE=--epochs 16 --seed 42 --context --keystone --lens --validation-keys 2026hop_qm80 2026hop_qm118 --photometric --exchange --mixer strip
+python -m synoptic.sft_pretrain ..\sft-data01\train dual42 %BASE% --dual
+python -m synoptic.sft_pretrain ..\sft-data01\train foreground42 %BASE% --foreground
+```
+
+- **Dual:** One encoder with a second residual head for silhouette
+  centers. Transform both teacher anchors together, minimize the mean
+  of supported anchor losses, then average their log probabilities at
+  *different* image coordinates for the same field cell. Require both
+  projections to be valid. Use `sft_registration --boxes`; a plain RGB
+  forward call returns only the bottom head. The joint validation NLL
+  is not directly comparable to single-head NLL.
+- **Foreground:** An additional convolutional stem sees signed and
+  absolute differences from a recording-specific temporal median of up
+  to 31 evenly spaced RGB samples. Apply identical augmentations to the
+  image and its background. Use the RGB stream too: stationary robots
+  can be absorbed into the median. This is one pass per frame **after**
+  an offline recording summary, not causal inference. Camera movement
+  can create spurious differences. No plate crosses recording splits.
+
+Compare independent and smoothed `box10_spaced` half-meter recall,
+one-meter recall and sustained misses against Strip42 on the same three
+development recordings before considering combinations. Use the paired
+audit and the `--raw-crop --boxes --decoders --trajectory --spaced-only`
+replay. Inference timing excludes background estimation.
+
+Dual42 completed 16 epochs (best joint validation loss 1.8299 at
+epoch 15). Independent half-meter hits fell from 16,150 to 15,823,
+with 4,182 sustained misses versus 3,768. Smoothing recovered 44 hits
+but increased sustained misses to 4,359. San Diego gained 80 independent
+hits while Curie lost 264 and Hopper lost 143. Do not replace Strip42.
+
+**Far-half specialist:** Strip42 found 6,341/10,317 far-half references
+within half a meter versus 9,809/13,145 near-half. San Diego shows the
+largest gap (53.6% versus 81.0%). These are field halves, not measured
+object sizes. Test `haar42 %BASE% --haar` for small-edge loss: a separate
+branch processes all four 2×2 Haar bands per RGB channel before merging
+at stride two. No extra frames or camera calibration needed. Compare
+far-half hits, total hits and sustained misses; geometry and occlusion
+remain alternative explanations.
+
+**Foreground42** finished 16 epochs. At 0.5 m, 16,539 independent
+hits (70.49%) beat Strip42 by 389 and the previous five-model smoothed
+peak by 37. Hits improved on all three recordings (+159, +123, +107);
+340 of the 389 net gains were on the near half. Independent one-meter
+recall reached 90.15% with 3,446 samples in sustained half-meter misses,
+100 fewer than the independent seed-42 trio. Smoothing added 30 hits
+(70.62%) but 118 more sustained-miss samples. Prefer the independent
+decoder for reliability pending replication. “Independent” here only
+describes decoding: the reference plate uses frames across the recording.
+
+Holding the checkpoint fixed, `--plate-samples 5` uses five evenly
+spaced recording frames and scores 69.82% independent (3,544 sustained
+miss samples). `--plate-samples 0` sets the reference equal to each
+input, zeroing differences: 59.20% (5,897). This is an out-of-distribution
+stress test, not a retrained RGB baseline. Keep the default 31;
+do not silently zero the input for short or missing recordings.
+
+Foreground42 with additional seed-42 checkpoints via `--ensemble`:
+
+| Additional models | 0.5 m independent / smooth | 1 m independent / smooth | Sustained misses independent / smooth |
+| --- | --- | --- | --- |
+| Strip | 71.09 / 71.39% | 91.01 / 91.08% | 3,332 / 3,435 |
+| DINO registers | 71.25 / 71.51% | 90.44 / 90.50% | 3,345 / 3,458 |
+| Strip + DINO registers | 71.16 / 71.58% | 90.67 / 90.71% | 3,370 / 3,449 |
+
+The third encoder added only 17 smoothed half-meter hits over the DINO
+pair. The independent Strip pair had fewer sustained misses and higher
+one-meter recall than either DINO combination. Differences here are
+descriptive, not independent event-level evidence.
+
+Haar42 completed all 16 epochs but only reached 67.19% independent
+(67.39% smoothed). It recovered 34 additional far-half samples over
+Strip42 (6,375 hits), losing 421 near-half samples and increasing
+sustained misses to 4,140. Do not promote it.
+
+### A second model for contradictory orientation cues
+
+The analytic veto catches opposite headings but two markers 90° apart
+can still produce a confident, unsupported intermediate heading. Train a
+small convolutional classifier on local per-camera evidence magnitudes
+and dot products from the frozen late pose model. The guard is invariant
+to camera order and common heading rotations, cannot add a heading, and
+leaves the location channel and single-camera cells unchanged. Synthetic
+training mixes consistent, quarter-turn and opposite markers within
+each scene. The test controls use one conflict type throughout a scene.
+
+```bat
+python -m synoptic.sft_guard ..\sft-veto17\sft-veto17\pose.pt guard17.pt --conservative --evaluation-seed 19317
+```
+
+Repeat with pose seed 42; guard training seed 42, 500 steps. Equal
+loss weights initially eliminated both types of false reports on test
+seed 19027 but reduced obstruction hits to 531/768 and 576/768.
+`--conservative` weights conflict examples at 0.1 and varies the
+occluder location and calibration drift. Paired test seed 19317,
+768 robots per condition, analytic veto alone → veto plus guard:
+
+| Pose seed | False 90° conflict headings | False 180° conflict headings | Joint 0.5 m/10° stress | Joint obstructed |
+| --- | --- | --- | --- | --- |
+| 17 | 731 → 19 | 18 → 7 | 732 → 732 | 680 → 676 |
+| 42 | 758 → 24 | 13 → 12 | 738 → 738 | 655 → 654 |
+
+These are artificial marked squares, not real heading evidence.
+Abstention is the desired outcome when the views contradict one another.
+
+### Foreground replication and reference reliability
+
+Foreground17 finished 16 epochs, selecting epoch 15. Against Strip17
+it gained 769 independent half-meter hits (+321 Curie, +305 Hopper,
++143 San Diego) and cut sustained misses by 716. For replay with multiple
+checkpoints, every foreground model shares the recording's median plate.
+
+| Foreground seeds / views | 0.5 m independent / smooth | 1 m independent / smooth | Sustained misses independent / smooth |
+| --- | --- | --- | --- |
+| 17 | 71.08 / 71.33% | 90.25 / 90.30% | 3,410 / 3,513 |
+| 17 with mirror | 71.43 / 71.79% | 90.66 / 90.66% | 3,299 / 3,385 |
+| 17 + 42 | 71.78 / 72.03% | 91.03 / 91.05% | 3,211 / 3,299 |
+| 17 + 42 with mirror | 72.24 / 72.45% | 91.26 / 91.28% | 3,099 / 3,204 |
+
+The pair beats the mirrored single model at the same number of encoder
+passes. Mirroring the pair costs four passes; do not present that as
+single-pass accuracy.
+
+For stationary or poorly sampled scenes, test `--foreground --plate-gate
+--vary-background` with the same seed-42 setup. A small learned gate
+modulates the difference branch locally, starting at ordinary additive
+fusion. During training only, replace the background by the current
+frame for 1/8 of samples, and replace a random quarter of patches in
+another 1/4 of samples. Compare 31, 5 and zero reference samples to
+separate routine accuracy from sensitivity to lost differences.
+
+Foreground73 completed 16 epochs. Its 16,833 independent half-meter
+hits improved on Strip73 by 1,139 (+442/+339/+358), with 1,146 fewer
+sustained misses. Foreground beat the same-seed Strip on all nine
+recording × seed comparisons (three recordings, not nine events).
+
+| Foreground seeds / views | 0.5 m independent / smooth | 1 m independent / smooth | Sustained misses independent / smooth |
+| --- | --- | --- | --- |
+| 73 | 71.75 / 72.05% | 91.03 / 91.04% | 3,086 / 3,117 |
+| 73 + 17 + 42 | 72.36 / 72.65% | 91.54 / 91.58% | 3,093 / 3,178 |
+| 73 + 17 + 42 mirrored | 72.61 / 72.86% | 91.62 / 91.64% | 3,109 / 3,152 |
+
+Try transferring the trio's agreement into one fresh foreground
+student via `--teachers` and the three best checkpoints. Average
+frozen logits on the same augmented training pairs, adding spatial
+KL to point NLL on supported alliance planes only. Require identical
+training and selection sets and input metadata, and record teacher
+digests. Validation, reported training NLL and inference exclude the
+distillation term; the deployed student contains no teacher weights.
+
+**Gated42** finished 16 epochs. Independent 0.5 m results:
+
+| Plate | Foreground42 | Gate + variation | Gate sustained misses |
+| --- | --- | --- | --- |
+| 31 samples | 70.49% | 68.84% | 3,758 |
+| 5 samples | 69.82% | 68.61% | 3,754 |
+| Zero differences | 59.20% | 66.04% | 4,358 |
+
+Training for missing differences recovered 1,605 hits in the zero
+control, but lost 388 on normal footage. Keep the original Foreground
+model for offline use. Strip42 without any plate (68.83%) still beats
+the gated model with no differences. These runs cannot separate the
+gate effect from augmentation or establish actual stationary recall.
+
+**Temporal consensus** on Foreground73: two-sided extrapolation gained
+10 independent half-meter hits net (−1/+8/+3), reaching 71.79%, but
+increased samples in sustained misses from 3,086 to 3,101. Do not
+replace independent decoding.
+
+**Obstruction specialist:** Train Foreground with seed 73 and `--posts`
+on the same split. Half the training images in expectation receive
+opaque vertical posts 5–16 pixels wide, shared by RGB and background,
+without using target locations. Selection still uses clean validation
+NLL. Compare both models on normal replays and with `sft_registration
+--posts` (12 gray columns every 96 pixels, beginning at column 42).
+Check independent half-meter hits and sustained misses on both. This
+stress test cannot establish performance behind real field structures.
+
+**Student42** completed 16 epochs, selecting epoch 16 (validation NLL
+1.7867). Independent half-meter recall reached 71.08% (16,676 hits),
+90.87% at one meter, with 3,445 sustained misses. This adds 137 hits
+over Foreground42 but saves only one sustained miss sample. Compared
+with Foreground73, Curie/Hopper/San Diego changed by −157/−69/+69.
+Smoothing reached 71.37% but raised sustained misses to 3,561. Keep
+Foreground73 as the single-pass development reference.
+
+Combining Student42 with Foreground73 reached 72.14% / 91.86%
+independent (3,159 sustained misses). Adding Student42 to the entire
+trio instead reached 72.46% / 91.83% (3,123 sustained misses). Neither
+justifies extra passes for the primary objective.
+
+RTX 5080 projection microbenchmark (PyTorch 2.11.0+cu128, cuDNN
+91900, batch 24, five warmups, 25 synchronized repetitions) using
+`sft_profile` on Foreground73, 17 and 42 in that order:
+
+| Paths | Median ms/batch | Peak allocated MiB |
+| --- | ---: | ---: |
+| 73 | 18.48 | 691.6 |
+| 73 mirrored | 37.07 | 707.6 |
+| Trio | 55.66 | 704.1 |
+| Trio mirrored | 111.49 | 715.1 |
+
+Synthetic CUDA crops and coordinates; excludes decoding, plate creation,
+registration grid construction, peak extraction and tracking. The
+mirrored trio costs about six times the projection time for 0.86
+percentage points more independent half-meter recall.
+
+### Partial front cues in two cameras
+
+On synthetic scenes where only one camera sees the front marker,
+averaging can dilute a usable heading. Test an optional classifier
+on the frozen per-camera vectors, trained to detect exactly one cue
+using 400 updates. The same two-camera pass supplies its inputs.
+Only select a strong vector (norm ≥0.65) opposite a weak one (<0.3)
+when fusion is below threshold and not vetoed. Never change a location
+or replace a reported heading.
+
+```bat
+python -m synoptic.sft_selector ..\sft-veto17\sft-veto17\pose.pt ..\sft-guard02\guard17.pt selector17.pt
+```
+
+Repeat for pose 42. With synthetic evaluation seed 21031 and 768
+robots per condition, guarded baseline → selector:
+
+| Pose | Joint 0.5 m/10°, first cue only | Second only | False 90° | False 180° |
+| --- | --- | --- | --- | --- |
+| 17 | 383 → 681 | 345 → 648 | 25 → 29 | 3 → 6 |
+| 42 | 591 → 709 | 608 → 696 | 25 → 29 | 6 → 10 |
+
+No headings on fully unmarked controls. Forcing the classifier to
+always accept while retaining the vector thresholds achieved identical
+partial-cue counts and only one additional false opposite heading
+across both seeds. Thus the default classifier has little demonstrated
+value over those thresholds. Test `--conservative --threshold .95`
+with occlusion, registration drift and reduced positive loss weight.
+
+That conservative configuration reproduced baseline counts exactly
+on seeds 21031 and 21197. On 21197, lowering its threshold to .5
+added 552/233 joint hits pooled over the two partial-cue conditions
+for poses 17/42, but also 2/5 additional false headings pooled over
+the two conflict conditions. The original selector at .995 added
+403/175 hits and 2/1 false headings. Keep the guard alone for now.
+`sft_selector.restore(pose_path, selector_path)` verifies the pose
+digest and reloads both classifier heads and the saved threshold.
+These synthetic experiments cannot establish real orientation accuracy.
+
+### Posts73 — new single-pass development reference
+
+Foreground73 with `--posts` finished 16 epochs; clean validation
+selected epoch 14 (NLL 1.8654). Remote checkpoint
+`sft-posts73/sft-posts73/best.pt`, SHA-256
+`20da7936644c0d9989d70c1d897514e42ef9ad494a9cb6b108455c2ff9272016`.
+Train with `--epochs 16 --seed 73 --context --keystone --lens
+--validation-keys 2026hop_qm80 2026hop_qm118 --photometric --exchange
+--mixer strip --foreground --posts`. Do **not** add `--posts` to
+normal registration; that flag adds the synthetic stress condition.
+
+On the same 23,462 visible development samples (anonymous positions,
+not team identities), two separate clean replays returned identical
+per-match and pooled reports. Independent Posts73 gained 146 hits
+within half a meter, 228 within one meter, and reduced samples in
+miss streaks of at least ten by 112 relative to Foreground73. Correct
+alliance-color hits within half a meter increased from 16,558 to 16,682.
+
+| Replay | 0.5 m | 1 m | Sustained misses |
+| --- | ---: | ---: | ---: |
+| Foreground73 | 71.75% | 91.03% | 3,086 |
+| Posts73 | 72.37% | 92.00% | 2,974 |
+| Posts73 consensus | 72.40% | 92.00% | 2,973 |
+| Posts73 smoothed | 72.82% | 92.00% | 3,021 |
+| Posts73 mirrored | 72.54% | 91.81% | 3,072 |
+| Posts73 + Student42 | 72.28% | 92.11% | 3,138 |
+| Posts73 + Foreground73 | 72.72% | 92.04% | 2,990 |
+| Same pair smoothed | 73.12% | 92.01% | 3,024 |
+| Posts73, five plate frames | 71.40% | 91.14% | 3,228 |
+| Posts73, zero differences | 53.93% | 69.53% | 7,296 |
+| Foreground73, synthetic posts | 67.75% | 89.07% | 3,780 |
+| Posts73, synthetic posts | 69.63% | 89.12% | 3,548 |
+
+Prefer the independent decoder and a 31-frame plate for offline
+recordings. Posts73 took 18.42 ms per 24 crops (691.6 MiB peak) in
+the same RTX 5080 projection benchmark, not end-to-end latency.
+Consensus added only eight hits and needs future frames. Use Strip42
+as the no-plate comparison rather than forcing zero differences.
+
+Gains were not universal: clean half-meter hits changed by +113,
++79, −46 on Curie, Hopper and San Diego. The longest San Diego miss
+grew from 189 to 190 samples. Under synthetic posts, Curie lost 80
+hits while Hopper and San Diego gained 245 and 277. Verify on
+another training seed before treating the augmentation as reliable.
+No blind event or human orientation labels were used.

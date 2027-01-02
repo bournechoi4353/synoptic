@@ -26,15 +26,16 @@ def profile(checkpoints, batch=24, repeats=25):
             continue
         scale = torch.tensor([640, 240], device="cuda") // models[0].stride - 1
         views = {"radial_center": uv * scale}
+        plate = images[:1] if any(m.foreground is not None for m in models) else None
         for mirror in (False, True):
             for _ in range(5):
-                project_batch(models, images, views, mirror, center_pixels=views)
+                project_batch(models, images, views, mirror, center_pixels=views, background=plate)
             torch.cuda.synchronize()
             torch.cuda.reset_peak_memory_stats()
             timings = []
             for _ in range(repeats):
                 start = time.perf_counter()
-                project_batch(models, images, views, mirror, center_pixels=views)
+                project_batch(models, images, views, mirror, center_pixels=views, background=plate)
                 torch.cuda.synchronize()
                 timings.append(1000 * (time.perf_counter() - start))
             results.append(dict(models=index, mirror=mirror, median_ms=median(timings),
